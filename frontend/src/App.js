@@ -11,15 +11,11 @@ import Profile from './pages/Profile';
 import Admin from './pages/Admin';
 import AdminRoute from './components/AdminRoute';
 import { useEffect, useState } from 'react'
+import { api } from './api/client';
+import { useAuth } from './context/AuthContext';
 
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(() => {
-    return localStorage.getItem('isLoggedIn') === 'true'
-  })
-
-  useEffect(() => {
-    localStorage.setItem('isLoggedIn', isLoggedIn)
-  }, [isLoggedIn])
+  const { isLoggedIn, ready } = useAuth();
 
   const [cartCount, setCartCount] = useState(0);
   const [totalCost, setTotalCost] = useState(0);
@@ -38,20 +34,9 @@ function App() {
     if (!isLoggedIn) return;
 
     try {
-      const response = await fetch('http://localhost:5000/api/cart', {
-        credentials: 'include'
-      });
-      if (response.ok) {
-        const cartItems = await response.json();
-        const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-        const totalPrice = cartItems.reduce((sum, item) => {
-          const price = item.product ? item.product.price : item.price;
-          return sum + (price * item.quantity);
-        }, 0);
-
-        setCartCount(totalItems);
-        setTotalCost(totalPrice);
-      }
+      const cartItems = await api('/api/cart');
+      setCartCount(cartItems.reduce((sum, item) => sum + item.quantity, 0));
+      setTotalCost(cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0));
     } catch (error) {
       console.error('Error fetching cart data:', error);
     }
@@ -59,6 +44,17 @@ function App() {
 
   function updateCartCount() {
     fetchCartData();
+  }
+
+  // Wait for the session check, so protected pages do not redirect too early
+  if (!ready) {
+    return (
+      <div className="text-center mt-5">
+        <div className="spinner-border text-success" role="status">
+          <span className="visually-hidden">Loading...</span>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -69,12 +65,12 @@ function App() {
         <Route path="/" element={<Home isLoggedIn={isLoggedIn} updateCartCount={updateCartCount} />} />
         <Route path="/products" element={<Products isLoggedIn={isLoggedIn} updateCartCount={updateCartCount} />} />
         <Route path="/about" element={<About />} />
-        <Route path="/login" element={<Login setIsLoggedIn={setIsLoggedIn} />} />
+        <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/cart" element={<Cart isLoggedIn={isLoggedIn} updateCartCount={updateCartCount} />} />
-        <Route path="/profile" element={<Profile isLoggedIn={isLoggedIn} />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/admin" element={
-          <AdminRoute isLoggedIn={isLoggedIn}>
+          <AdminRoute>
             <Admin isLoggedIn={isLoggedIn} />
           </AdminRoute>
         } />

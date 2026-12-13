@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { FaShoppingCart, FaMinus, FaPlus } from "react-icons/fa";
+import { api } from "../api/client";
+import { imageUrl, showPlaceholder } from "../utils/imageUrl";
 
 function QuickPicks({ isLoggedIn, updateCartCount }) {
     const [products, setProducts] = useState([]);
@@ -15,13 +17,9 @@ function QuickPicks({ isLoggedIn, updateCartCount }) {
 
     const fetchRandomProducts = async () => {
         try {
-            const response = await fetch("http://localhost:5000/api/products");
-            if (response.ok) {
-                const allProducts = await response.json();
-                const productsArray = Array.isArray(allProducts) ? allProducts : [];
-                const shuffled = productsArray.sort(() => 0.5 - Math.random());
-                setProducts(shuffled.slice(0, 4));
-            }
+            const allProducts = await api("/api/products");
+            const shuffled = allProducts.sort(() => 0.5 - Math.random());
+            setProducts(shuffled.slice(0, 4));
         } catch (error) {
             console.error("Error fetching products:", error);
         } finally {
@@ -33,13 +31,7 @@ function QuickPicks({ isLoggedIn, updateCartCount }) {
         if (!isLoggedIn) return;
 
         try {
-            const response = await fetch("http://localhost:5000/api/cart", {
-                credentials: "include"
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setCartItems(Array.isArray(data) ? data : []);
-            }
+            setCartItems(await api("/api/cart"));
         } catch (error) {
             console.error("Error fetching cart items:", error);
         }
@@ -52,27 +44,13 @@ function QuickPicks({ isLoggedIn, updateCartCount }) {
         }
 
         try {
-            const response = await fetch("http://localhost:5000/api/cart", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                credentials: "include",
-                body: JSON.stringify({
-                    productId: product._id,
-                    quantity: 1
-                })
-            });
-
-            if (response.ok) {
-                alert("Product added to cart successfully!");
-                fetchCartItems();
-                if (updateCartCount) updateCartCount();
-            } else {
-                const errorData = await response.json();
-                alert(errorData.message || "Failed to add product to cart");
-            }
+            await api("/api/cart", { method: "POST", body: { productId: product._id, quantity: 1 } });
+            alert("Product added to cart successfully!");
+            fetchCartItems();
+            if (updateCartCount) updateCartCount();
         } catch (error) {
             console.error("Error adding to cart from QuickPicks:", error);
-            alert("Error adding product to cart. Please try again.");
+            alert(error.message);
         }
     };
 
@@ -80,17 +58,9 @@ function QuickPicks({ isLoggedIn, updateCartCount }) {
         if (!isLoggedIn) return;
 
         try {
-            const response = await fetch(`http://localhost:5000/api/cart/${productId}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                credentials: "include",
-                body: JSON.stringify({ quantity: newQuantity })
-            });
-
-            if (response.ok) {
-                fetchCartItems();
-                if (updateCartCount) updateCartCount();
-            }
+            await api(`/api/cart/${productId}`, { method: "PUT", body: { quantity: newQuantity } });
+            fetchCartItems();
+            if (updateCartCount) updateCartCount();
         } catch (error) {
             console.error("Error updating cart quantity:", error);
         }
@@ -132,12 +102,10 @@ function QuickPicks({ isLoggedIn, updateCartCount }) {
                             <div className="card h-100 product-card">
                                 <div className="position-relative">
                                     <img
-                                        src={product.image ? `/${product.image}.png` : "https://via.placeholder.com/300x200?text=Product"}
+                                        src={imageUrl(product.image)}
                                         className="card-img-top product-image"
                                         alt={product.name}
-                                        onError={(e) => {
-                                            e.target.src = "https://via.placeholder.com/300x200?text=Product";
-                                        }}
+                                        onError={showPlaceholder}
                                     />
                                 </div>
                                 <div className="card-body d-flex flex-column">

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { api } from '../api/client';
+import { imageUrl, showPlaceholder } from '../utils/imageUrl';
 import { FaTrash, FaMinus, FaPlus, FaArrowLeft } from 'react-icons/fa';
 
 function Cart({ isLoggedIn, updateCartCount }) {
@@ -17,14 +19,7 @@ function Cart({ isLoggedIn, updateCartCount }) {
 
     const fetchCartItems = async () => {
         try {
-            const response = await fetch('http://localhost:5000/api/cart', {
-                credentials: 'include'
-            });
-            if (response.ok) {
-                const data = await response.json();
-                const items = Array.isArray(data) ? data : (data.items || []);
-                setCartItems(items);
-            }
+            setCartItems(await api('/api/cart'));
         } catch (error) {
             console.error('Error fetching cart:', error);
         } finally {
@@ -34,16 +29,9 @@ function Cart({ isLoggedIn, updateCartCount }) {
 
     const updateQuantity = async (productId, newQuantity) => {
         try {
-            const response = await fetch(`http://localhost:5000/api/cart/${productId}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({ quantity: newQuantity })
-            });
-            if (response.ok) {
-                fetchCartItems();
-                if (updateCartCount) updateCartCount();
-            }
+            await api(`/api/cart/${productId}`, { method: 'PUT', body: { quantity: newQuantity } });
+            fetchCartItems();
+            if (updateCartCount) updateCartCount();
         } catch (error) {
             console.error('Error updating quantity:', error);
         }
@@ -51,14 +39,9 @@ function Cart({ isLoggedIn, updateCartCount }) {
 
     const removeItem = async (productId) => {
         try {
-            const response = await fetch(`http://localhost:5000/api/cart/${productId}`, {
-                method: 'DELETE',
-                credentials: 'include'
-            });
-            if (response.ok) {
-                fetchCartItems();
-                if (updateCartCount) updateCartCount();
-            }
+            await api(`/api/cart/${productId}`, { method: 'DELETE' });
+            fetchCartItems();
+            if (updateCartCount) updateCartCount();
         } catch (error) {
             console.error('Error removing item:', error);
         }
@@ -127,13 +110,11 @@ function Cart({ isLoggedIn, updateCartCount }) {
                                     <div key={item._id} className="d-flex align-items-center border-bottom pb-3 mb-3">
                                         <div className="me-3">
                                             <img
-                                                src={item.product ? (item.product.image ? `/${item.product.image}.png` : 'https://via.placeholder.com/80x80?text=Product') : (item.image ? `/${item.image}.png` : 'https://via.placeholder.com/80x80?text=Product')}
+                                                src={imageUrl(item.product.image)}
                                                 alt={item.product ? item.product.name : item.name}
                                                 className="rounded"
                                                 style={{ width: '80px', height: '80px', objectFit: 'cover' }}
-                                                onError={(e) => {
-                                                    e.target.src = 'https://via.placeholder.com/80x80?text=Product';
-                                                }}
+                                                onError={showPlaceholder}
                                             />
                                         </div>
                                         <div className="flex-grow-1 me-3">

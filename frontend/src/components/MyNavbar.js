@@ -3,11 +3,12 @@ import { NavLink, useNavigate } from "react-router-dom";
 import logo from "../assets/logo.jpg";
 import defaultProfile from "../assets/profile_icon.png";
 import { assets } from "../assets/assets";
+import { useAuth } from "../context/AuthContext";
 
 function Navbar({ isLoggedIn, cartCount = 0, totalCost = 0 }) {
     const navigate = useNavigate();
     const [animateCart, setAnimateCart] = useState(false);
-    const [isAdmin, setIsAdmin] = useState(false);
+    const { isAdmin, logout } = useAuth();
 
     useEffect(() => {
         if (cartCount > 0) {
@@ -21,26 +22,6 @@ function Navbar({ isLoggedIn, cartCount = 0, totalCost = 0 }) {
         import("bootstrap/dist/js/bootstrap.bundle.min.js");
     }, []);
 
-    useEffect(() => {
-        if (isLoggedIn) {
-            checkAdminStatus();
-        }
-    }, [isLoggedIn]);
-
-    const checkAdminStatus = async () => {
-        try {
-            const response = await fetch('http://localhost:5000/api/auth/session', {
-                credentials: 'include'
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setIsAdmin(data.user?.isAdmin || false);
-            }
-        } catch (error) {
-            console.error('Error checking admin status:', error);
-        }
-    };
-
     const collapseId = "appNavbar";
 
     const handleCartClick = () => {
@@ -52,13 +33,7 @@ function Navbar({ isLoggedIn, cartCount = 0, totalCost = 0 }) {
     };
 
     const handleLogout = () => {
-        fetch('http://localhost:5000/api/auth/logout', {
-            method: 'POST',
-            credentials: 'include'
-        }).then(() => {
-            localStorage.setItem('isLoggedIn', 'false');
-            window.location.reload();
-        });
+        logout().catch(error => alert(error.message));
     };
 
     return (

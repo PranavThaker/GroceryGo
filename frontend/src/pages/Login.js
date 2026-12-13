@@ -1,7 +1,9 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
-function Login({ setIsLoggedIn }) {
+function Login() {
+    const { login } = useAuth()
     const [form, setForm] = useState({ email: "", password: "" })
     const [error, setError] = useState("")
     const [loading, setLoading] = useState(false)
@@ -18,22 +20,10 @@ function Login({ setIsLoggedIn }) {
         setError("")
         
         try {
-            const res = await fetch("http://localhost:5000/api/auth/login", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(form),
-                credentials: "include"
-            })
-            const data = await res.json()
-            
-            if (res.ok && data.user) {
-                setIsLoggedIn(true);
-                navigate('/'); // Redirect to home page after successful login
-            } else {
-                setError(data.message || "Login failed. Please check your credentials.");
-            }
+            await login(form)
+            navigate('/') // Redirect to home page after successful login
         } catch (error) {
-            setError("Network error. Please check if the server is running.");
+            setError(error.message)
         } finally {
             setLoading(false)
         }

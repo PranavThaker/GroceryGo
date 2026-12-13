@@ -1,116 +1,93 @@
 const Cart = require('../models/cartModel')
+const Product = require('../models/productModel')
+const HttpError = require('../utils/httpError')
 
-exports.getCart = async (req, res) => {
-    try {
-        if (!req.session.user || !req.session.user._id) {
-            return res.status(401).json({ message: 'User not authenticated' });
-        }
+const isId = value => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value)
 
-        const cart = await Cart.findOne({ user: req.session.user._id }).populate('items.product');
-        if (cart && cart.items) {
-            res.json(cart.items);
-        } else {
-            res.json([]);
+const checkId = productId => {
+    if (!isId(productId)) throw new HttpError(400, 'Invalid product ID')
+}
+
+// Adds to the existing line or creates it. Each write is atomic, so parallel
+// requests cannot create a second cart or a second line for the same product.
+const addItem = async (user, product, quantity) => {
+    for (let attempt = 1; ; attempt++) {
+        const increased = await Cart.updateOne(
+            { user, 'items.product': product },
+            { $inc: { 'items.$.quantity': quantity } }
+        )
+        if (increased.matchedCount) return
+
+        try {
+            await Cart.updateOne(
+                { user, 'items.product': { $ne: product } },
+                { $push: { items: { product, quantity } } },
+                { upsert: true }
+            )
+            return
+        } catch (error) {
+            // 11000: another request created the cart or line first, so try again
+            if (error.code !== 11000 || attempt === 3) throw error
         }
-    } catch (error) {
-        console.error('Get cart error:', error);
-        res.status(500).json({ message: 'Error fetching cart', error: error.message });
     }
+}
+
+// requireAuth on the router guarantees req.user
+exports.getCart = async (req, res) => {
+    const cart = await Cart.findOne({ user: req.user._id }).populate('items.product')
+    // Skip items whose product no longer exists
+    res.json(cart ? cart.items.filter(item => item.product) : [])
 }
 
 exports.addToCart = async (req, res) => {
-    try {
-        if (!req.session.user || !req.session.user._id) {
-            return res.status(401).json({ message: 'User not authenticated' });
-        }
+    const { productId, quantity = 1 } = req.body
 
-        const { productId, quantity = 1 } = req.body;
-
-        if (!productId) {
-            return res.status(400).json({ message: 'Product ID is required' });
-        }
-
-        let cart = await Cart.findOne({ user: req.session.user._id });
-
-        if (!cart) {
-            cart = new Cart({
-                user: req.session.user._id,
-                items: [{ product: productId, quantity }]
-            });
-        } else {
-            const existingItem = cart.items.find(item =>
-                item.product.toString() === productId
-            );
-
-            if (existingItem) {
-                existingItem.quantity += quantity;
-            } else {
-                cart.items.push({ product: productId, quantity });
-            }
-        }
-
-        await cart.save();
-        res.json({ message: 'Product added to cart successfully', cart });
-    } catch (error) {
-        console.error('Cart error:', error);
-        res.status(500).json({ message: 'Error adding to cart', error: error.message });
+    if (!productId) throw new HttpError(400, 'Product ID is required')
+    checkId(productId)
+    if (!Number.isInteger(quantity) || quantity < 1) {
+        throw new HttpError(400, 'Quantity must be a positive whole number')
     }
+    if (!(await Product.exists({ _id: productId }))) {
+        throw new HttpError(404, 'Product not found')
+    }
+
+    const user = req.user._id
+    await addItem(user, productId, quantity)
+    const cart = await Cart.findOne({ user })
+    res.json({ message: 'Product added to cart successfully', cart })
 }
 
 exports.updateCartItem = async (req, res) => {
-    try {
-        if (!req.session.user) {
-            return res.status(401).json({ message: 'User not authenticated' });
-        }
+    const { productId } = req.params
+    const { quantity } = req.body
 
-        const { productId } = req.params;
-        const { quantity } = req.body;
-
-        const cart = await Cart.findOne({ user: req.session.user._id });
-
-        if (!cart) {
-            return res.status(404).json({ message: 'Cart not found' });
-        }
-
-        const item = cart.items.find(item => item.product.toString() === productId);
-
-        if (!item) {
-            return res.status(404).json({ message: 'Item not found in cart' });
-        }
-
-        if (quantity <= 0) {
-            cart.items = cart.items.filter(item => item.product.toString() !== productId);
-        } else {
-            item.quantity = quantity;
-        }
-
-        await cart.save();
-        res.json({ message: 'Cart updated successfully', cart });
-    } catch (error) {
-        res.status(500).json({ message: 'Error updating cart', error });
+    checkId(productId)
+    if (!Number.isInteger(quantity)) {
+        throw new HttpError(400, 'Quantity must be a whole number')
     }
+
+    const user = req.user._id
+    // Zero or less removes the item
+    const change = quantity <= 0
+        ? { $pull: { items: { product: productId } } }
+        : { $set: { 'items.$.quantity': quantity } }
+    const cart = await Cart.findOneAndUpdate({ user, 'items.product': productId }, change, { new: true })
+
+    if (!cart) {
+        throw new HttpError(404, (await Cart.exists({ user })) ? 'Item not found in cart' : 'Cart not found')
+    }
+    res.json({ message: 'Cart updated successfully', cart })
 }
 
 exports.removeFromCart = async (req, res) => {
-    try {
-        if (!req.session.user || !req.session.user._id) {
-            return res.status(401).json({ message: 'User not authenticated' });
-        }
+    const { productId } = req.params
+    checkId(productId)
 
-        const { productId } = req.params;
-
-        const cart = await Cart.findOne({ user: req.session.user._id });
-
-        if (!cart) {
-            return res.status(404).json({ message: 'Cart not found' });
-        }
-
-        cart.items = cart.items.filter(item => item.product.toString() !== productId);
-        await cart.save();
-
-        res.json({ message: 'Item removed from cart successfully', cart });
-    } catch (error) {
-        console.error('Remove from cart error:', error);
-        res.status(500).json({ message: 'Error removing from cart', error: error.message });
-    }
+    const cart = await Cart.findOneAndUpdate(
+        { user: req.user._id },
+        { $pull: { items: { product: productId } } },
+        { new: true }
+    )
+    if (!cart) throw new HttpError(404, 'Cart not found')
+    res.json({ message: 'Item removed from cart successfully', cart })
 }

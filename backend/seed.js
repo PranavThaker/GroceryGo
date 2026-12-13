@@ -301,8 +301,10 @@ const products = [
 async function seed() {
     try {
         await mongoose.connect(process.env.MONGO_URI)
-        await Product.deleteMany({})
-        await Product.insertMany(products)
+        // Update by name instead of delete and reinsert, so product IDs (and carts) survive
+        await Product.bulkWrite(products.map(product => ({
+            updateOne: { filter: { name: product.name }, update: { $set: product }, upsert: true }
+        })))
         console.log(`Seeded ${products.length} products`)
     } catch (err) {
         console.error('Error seeding products:', err)

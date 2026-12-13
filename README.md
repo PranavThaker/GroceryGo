@@ -51,7 +51,7 @@ A modern, responsive online grocery store built with React.js, Node.js, Express,
 
 ### Prerequisites
 
-- Node.js (v16 or higher)
+- Node.js (v20 or higher)
 - MongoDB (v5 or higher)
 - npm or yarn
 
@@ -69,6 +69,8 @@ cd backend
 npm install
 ```
 
+Copy `.env.example` to `.env` and set `SESSION_SECRET` to a long random string. The server does not start without `SESSION_SECRET` and `MONGO_URI`.
+
 ### 3. Database Setup
 
 Make sure MongoDB is running on your system. The application will connect to `mongodb://localhost:27017/grocerygo`
@@ -79,10 +81,20 @@ Make sure MongoDB is running on your system. The application will connect to `mo
 npm run seed
 ```
 
-This will create sample products and users:
+This adds or updates the sample products. It does not create users. To make an account an admin, sign up in the app and then run:
 
-- **Admin User**: admin@grocerygo.com / admin123
-- **Regular User**: john@example.com / password123
+```bash
+npm run create-admin -- you@example.com
+```
+
+#### Upgrading an existing database
+
+Back up the database first. Each command only reports what it would change until you add `-- --apply`.
+
+```bash
+npm run fix-carts   # merges duplicate carts, removes invalid items
+npm run fix-data    # lowercases emails, renames old categories
+```
 
 ### 5. Start Backend Server
 
@@ -100,6 +112,8 @@ Backend will run on `http://localhost:5000`
 cd ../frontend
 npm install
 ```
+
+The app calls `http://localhost:5000`. To use another address, copy `frontend/.env.example` to `frontend/.env` and set `REACT_APP_API_URL`.
 
 ### 7. Start Frontend Development Server
 
@@ -130,12 +144,21 @@ grocerygo/
 │   │   ├── adminRoutes.js
 │   │   ├── cartRoutes.js
 │   │   └── productRoutes.js
+│   ├── constants/
+│   ├── middleware/
+│   ├── scripts/
+│   ├── utils/
+│   ├── app.js
 │   ├── server.js
-│   ├── seedData.js
+│   ├── seed.js
 │   └── package.json
 ├── frontend/
 │   ├── public/
 │   ├── src/
+│   │   ├── api/
+│   │   ├── context/
+│   │   ├── constants/
+│   │   ├── utils/
 │   │   ├── components/
 │   │   │   ├── MyNavbar.js
 │   │   │   ├── HomeBanner.js
@@ -201,7 +224,7 @@ grocerygo/
 
 ### For Admins
 
-1. **Login**: Use admin credentials (admin@grocerygo.com / admin123)
+1. **Login**: Use an admin account (see Seed the Database)
 2. **Dashboard**: View sales statistics and overview
 3. **Manage Products**: Add, edit, or delete products
 4. **User Management**: View user accounts and details
@@ -211,9 +234,9 @@ grocerygo/
 
 ### Adding New Categories
 
-1. Update the category options in the Admin product form
+1. Add it to `backend/constants/categories.js` and `frontend/src/constants/categories.js`
 2. Add category-specific styling in `App.css`
-3. Update the filter options in the Products page
+3. Add a tile in `frontend/src/assets/assets.js` if it should appear on the home page
 
 ### Styling Changes
 

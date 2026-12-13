@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { api } from '../api/client'
 
 function Signup() {
     const [form, setForm] = useState({ name: "", email: "", password: "" })
@@ -15,21 +16,11 @@ function Signup() {
         setMsg("")
 
         try {
-            const res = await fetch("http://localhost:5000/api/auth/signup", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(form)
-            });
-            const data = await res.json();
-
-            if (res.ok) {
-                setMsg("Account created successfully! Please login.");
-                setTimeout(() => navigate('/login'), 2000);
-            } else {
-                setMsg(data.message || data.error || "Signup failed");
-            }
+            await api('/api/auth/signup', { method: 'POST', body: form });
+            setMsg("Account created successfully! Please login.");
+            setTimeout(() => navigate('/login'), 2000);
         } catch (error) {
-            setMsg("Network error. Please try again.");
+            setMsg(error.message);
         } finally {
             setLoading(false)
         }

@@ -1,13 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { FaUser, FaEnvelope, FaPhone, FaMapMarkerAlt, FaEdit, FaSave, FaTimes } from 'react-icons/fa';
 
-function Profile({ isLoggedIn }) {
-    const [user, setUser] = useState(null);
+// Editable fields, with empty strings for anything not set
+const toForm = (user) => ({
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    address: user?.address || ''
+});
+
+function Profile() {
+    const { user, setUser, isLoggedIn } = useAuth();
+    const [error, setError] = useState('');
     const [orders, setOrders] = useState([]);
-    const [loading, setLoading] = useState(true);
     const [editing, setEditing] = useState(false);
-    const [editForm, setEditForm] = useState({});
+    const [editForm, setEditForm] = useState(() => toForm(user));
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -15,99 +25,42 @@ function Profile({ isLoggedIn }) {
             navigate('/login');
             return;
         }
-        fetchUserData();
         fetchOrders();
     }, [isLoggedIn, navigate]);
 
-    const fetchUserData = async () => {
-        try {
-            const response = await fetch('http://localhost:5000/api/auth/session', {
-                credentials: 'include'
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setUser(data.user);
-                setEditForm({
-                    name: data.user.name || '',
-                    email: data.user.email || '',
-                    phone: data.user.phone || '',
-                    address: data.user.address || ''
-                });
-            }
-        } catch (error) {
-            console.error('Error fetching user data:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     const fetchOrders = async () => {
         try {
-            const response = await fetch('http://localhost:5000/api/orders', {
-                credentials: 'include'
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setOrders(data.orders || []);
-            }
+            const data = await api('/api/orders');
+            setOrders(data.orders || []);
         } catch (error) {
             console.error('Error fetching orders:', error);
         }
     };
 
     const handleEdit = () => {
+        setEditForm(toForm(user));
+        setError('');
         setEditing(true);
     };
 
     const handleCancel = () => {
         setEditing(false);
-        setEditForm({
-            name: user.name || '',
-            email: user.email || '',
-            phone: user.phone || '',
-            address: user.address || ''
-        });
+        setError('');
     };
 
     const handleSave = async () => {
+        setError('');
         try {
-            const response = await fetch('http://localhost:5000/api/auth/profile', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify(editForm)
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setUser(data.user);
-                setEditing(false);
-            }
+            const data = await api('/api/auth/profile', { method: 'PUT', body: editForm });
+            setUser(data.user);
+            setEditing(false);
         } catch (error) {
-            console.error('Error updating profile:', error);
+            setError(error.message);
         }
     };
 
-    if (loading) {
-        return (
-            <div className="container mt-5">
-                <div className="text-center">
-                    <div className="spinner-border text-success" role="status">
-                        <span className="visually-hidden">Loading...</span>
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
-    if (!user) {
-        return (
-            <div className="container mt-5">
-                <div className="text-center">
-                    <h4 className="text-muted">User not found</h4>
-                </div>
-            </div>
-        );
-    }
+    // Logged out: the effect above redirects to login
+    if (!user) return null;
 
     return (
         <div className="container mt-4">
@@ -125,7 +78,8 @@ function Profile({ isLoggedIn }) {
                         </div>
                         <div className="card-body">
                             {editing ? (
-                                <form>
+                                <form onSubmit={(e) => e.preventDefault()}>
+                                    {error && <div className="alert alert-danger" role="alert">{error}</div>}
                                     <div className="row">
                                         <div className="col-md-6 mb-3">
                                             <label className="form-label">Name</label>

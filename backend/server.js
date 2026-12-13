@@ -1,9 +1,10 @@
+const { PORT } = require('./config/env')
 const app = require('./app')
 const connectDB = require('./config/db')
 
-connectDB()
-
-const PORT = process.env.PORT || 5000
-app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`)
+// Accept requests only once the database is connected
+connectDB().then(() => {
+    app.listen(PORT, () => {
+        console.log(`Server is running on port ${PORT}`)
+    })
 })

@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaPlus, FaEdit, FaTrash, FaUsers, FaBox, FaShoppingCart, FaChartBar } from 'react-icons/fa';
+import { api } from '../api/client';
+import { PRODUCT_CATEGORIES } from '../constants/categories';
+import { imageUrl, showPlaceholder } from '../utils/imageUrl';
 
 function Admin({ isLoggedIn }) {
     const [activeTab, setActiveTab] = useState('dashboard');
@@ -18,6 +21,7 @@ function Admin({ isLoggedIn }) {
         stock: '',
         image: ''
     });
+    const [error, setError] = useState('');
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -30,26 +34,16 @@ function Admin({ isLoggedIn }) {
 
     const fetchData = async () => {
         try {
-            const [productsRes, usersRes, ordersRes] = await Promise.all([
-                fetch('http://localhost:5000/api/products'),
-                fetch('http://localhost:5000/api/admin/users', { credentials: 'include' }),
-                fetch('http://localhost:5000/api/admin/orders', { credentials: 'include' })
+            const [productsData, usersData, ordersData] = await Promise.all([
+                api('/api/products'),
+                api('/api/admin/users'),
+                api('/api/admin/orders')
             ]);
-
-            if (productsRes.ok) {
-                const productsData = await productsRes.json();
-                setProducts(Array.isArray(productsData) ? productsData : []);
-            }
-            if (usersRes.ok) {
-                const usersData = await usersRes.json();
-                setUsers(Array.isArray(usersData) ? usersData : (usersData.users || []));
-            }
-            if (ordersRes.ok) {
-                const ordersData = await ordersRes.json();
-                setOrders(Array.isArray(ordersData) ? ordersData : (ordersData.orders || []));
-            }
+            setProducts(productsData);
+            setUsers(usersData.users);
+            setOrders(ordersData.orders);
         } catch (error) {
-            console.error('Error fetching data:', error);
+            setError(error.message);
         } finally {
             setLoading(false);
         }
@@ -57,12 +51,9 @@ function Admin({ isLoggedIn }) {
 
     const handleProductSubmit = async (e) => {
         e.preventDefault();
+        setError('');
         try {
-            const url = editingProduct
-                ? `http://localhost:5000/api/products/${editingProduct._id}`
-                : 'http://localhost:5000/api/products';
-
-            const method = editingProduct ? 'PUT' : 'POST';
+            const path = editingProduct ? `/api/products/${editingProduct._id}` : '/api/products';
 
             // For editing, only include image if it's changed
             const formData = { ...productForm };
@@ -70,31 +61,25 @@ function Admin({ isLoggedIn }) {
                 delete formData.image; // Remove image field if not provided during edit
             }
 
-            const response = await fetch(url, {
-                method,
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify(formData)
-            });
-
-            if (response.ok) {
-                setShowProductModal(false);
-                setEditingProduct(null);
-                setProductForm({ name: '', description: '', price: '', category: '', stock: '', image: '' });
-                fetchData();
-            }
+            await api(path, { method: editingProduct ? 'PUT' : 'POST', body: formData });
+            setShowProductModal(false);
+            setEditingProduct(null);
+            setProductForm({ name: '', description: '', price: '', category: '', stock: '', image: '' });
+            fetchData();
         } catch (error) {
-            console.error('Error saving product:', error);
+            setError(error.message);
         }
     };
 
     const handleEditProduct = (product) => {
+        setError('');
         setEditingProduct(product);
         setProductForm({
             name: product.name,
             description: product.description,
             price: product.price,
-            category: product.category,
+            // A category no longer offered shows as unselected, so a new one must be picked
+            category: PRODUCT_CATEGORIES.includes(product.category) ? product.category : '',
             stock: product.stock,
             image: product.image || ''
         });
@@ -103,16 +88,12 @@ function Admin({ isLoggedIn }) {
 
     const handleDeleteProduct = async (productId) => {
         if (window.confirm('Are you sure you want to delete this product?')) {
+            setError('');
             try {
-                const response = await fetch(`http://localhost:5000/api/products/${productId}`, {
-                    method: 'DELETE',
-                    credentials: 'include'
-                });
-                if (response.ok) {
-                    fetchData();
-                }
+                await api(`/api/products/${productId}`, { method: 'DELETE' });
+                fetchData();
             } catch (error) {
-                console.error('Error deleting product:', error);
+                setError(error.message);
             }
         }
     };
@@ -184,6 +165,9 @@ function Admin({ isLoggedIn }) {
                 </div>
 
                 <div className="col-md-9">
+                    {error && !showProductModal && (
+                        <div className="alert alert-danger" role="alert">{error}</div>
+                    )}
                     {activeTab === 'dashboard' && (
                         <div>
                             <h3 className="mb-4">Dashboard Overview</h3>
@@ -290,6 +274,7 @@ function Admin({ isLoggedIn }) {
                                 <button
                                     className="btn btn-success"
                                     onClick={() => {
+                                        setError('');
                                         setEditingProduct(null);
                                         setProductForm({ name: '', description: '', price: '', category: '', stock: '', image: '' });
                                         setShowProductModal(true);
@@ -317,13 +302,11 @@ function Admin({ isLoggedIn }) {
                                                     <tr key={product._id}>
                                                         <td>
                                                             <img
-                                                                src={product.image ? `/${product.image}.png` : 'https://via.placeholder.com/50x50?text=Product'}
+                                                                src={imageUrl(product.image)}
                                                                 alt={product.name}
                                                                 style={{ width: '50px', height: '50px', objectFit: 'cover' }}
                                                                 className="rounded"
-                                                                onError={(e) => {
-                                                                    e.target.src = 'https://via.placeholder.com/50x50?text=Product';
-                                                                }}
+                                                                onError={showPlaceholder}
                                                             />
                                                         </td>
                                                         <td>{product.name}</td>
@@ -451,6 +434,7 @@ function Admin({ isLoggedIn }) {
                             </div>
                             <form onSubmit={handleProductSubmit}>
                                 <div className="modal-body">
+                                    {error && <div className="alert alert-danger" role="alert">{error}</div>}
                                     <div className="mb-3">
                                         <label className="form-label">Product Name</label>
                                         <input
@@ -505,22 +489,19 @@ function Admin({ isLoggedIn }) {
                                             required
                                         >
                                             <option value="">Select Category</option>
-                                            <option value="Fruits">Fruits</option>
-                                            <option value="Vegetables">Vegetables</option>
-                                            <option value="Dairy">Dairy</option>
-                                            <option value="Bakery">Bakery</option>
-                                            <option value="Beverages">Beverages</option>
-                                            <option value="Snacks">Snacks</option>
+                                            {PRODUCT_CATEGORIES.map((category) => (
+                                                <option key={category} value={category}>{category}</option>
+                                            ))}
                                         </select>
                                     </div>
                                     <div className="mb-3">
-                                        <label className="form-label">Image URL {!editingProduct && '(Required)'}</label>
+                                        <label className="form-label">Image URL or path {!editingProduct && '(Required)'}</label>
                                         <input
-                                            type="url"
+                                            type="text"
                                             className="form-control"
                                             value={productForm.image}
                                             onChange={(e) => setProductForm({ ...productForm, image: e.target.value })}
-                                            placeholder="https://example.com/image.jpg"
+                                            placeholder="https://example.com/image.jpg or assets/apple_image"
                                             required={!editingProduct}
                                         />
                                         {editingProduct && (

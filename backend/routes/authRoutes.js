@@ -2,7 +2,7 @@ const express = require('express')
 const { rateLimit } = require('express-rate-limit')
 const { requireAuth } = require('../middleware/auth')
 const router = express.Router()
-const { signup, login, logout, checkSession, updateProfile } = require('../controllers/authController')
+const { signup, login, logout, checkSession, updateProfile, uploadPhoto, removePhoto } = require('../controllers/authController')
 
 // Limits password guessing: 10 failed attempts per IP in 15 minutes
 const authLimiter = rateLimit({
@@ -19,5 +19,7 @@ router.post('/login', authLimiter, login)
 router.post('/logout', logout)
 router.get('/session', requireAuth, checkSession)
 router.put('/profile', requireAuth, updateProfile)
+router.put('/photo', requireAuth, express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '2mb' }), uploadPhoto)
+router.delete('/photo', requireAuth, removePhoto)
 
 module.exports = router

@@ -103,6 +103,7 @@ typings/
 .yarn-integrity
 
 # dotenv environment variables file
+uploads/
 .env
 
 

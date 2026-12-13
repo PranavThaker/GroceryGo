@@ -32,9 +32,18 @@ app.use(session({
     }
 }))
 
+// Product photos added by the admin
+app.use('/uploads', express.static(require('./controllers/uploadController').UPLOAD_DIR, {
+    setHeaders: res => res.set('X-Content-Type-Options', 'nosniff')
+}))
+
 app.use('/api/auth', require('./routes/authRoutes'))
 app.use('/api/products', require('./routes/productRoutes'))
 app.use('/api/cart', require('./routes/cartRoutes'))
+app.use('/api/orders', require('./routes/orderRoutes'))
+app.use('/api/addresses', require('./routes/addressRoutes'))
+app.use('/api/shares', require('./routes/shareRoutes'))
+app.use('/api/warehouses', require('./routes/warehouseRoutes'))
 app.use('/api/admin', require('./routes/adminRoutes'))
 app.use('/api/misc', require('./routes/miscRoutes'))
 

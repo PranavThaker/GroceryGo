@@ -1,6 +1,7 @@
 const User = require('../models/userModel')
 const bcrypt = require('bcrypt')
 const HttpError = require('../utils/httpError')
+const { saveImage, removeImage } = require('./uploadController')
 
 // Rejects objects such as {"$ne": null} that would otherwise reach the database query
 const areStrings = (...values) => values.every(value => typeof value === 'string' && value.trim())
@@ -46,11 +47,27 @@ exports.checkSession = (req, res) => {
     res.json({ user: req.user })
 }
 
+const setPhoto = async (user, photo) => {
+    const updated = await User.findByIdAndUpdate(user._id, photo ? { photo } : { $unset: { photo: 1 } }, { new: true })
+    await removeImage(user.photo)
+    return updated
+}
+
+exports.uploadPhoto = async (req, res) => {
+    const user = await setPhoto(req.user, await saveImage(req.body))
+    res.json({ message: 'Profile photo saved', user })
+}
+
+exports.removePhoto = async (req, res) => {
+    const user = await setPhoto(req.user)
+    res.json({ message: 'Profile photo removed', user })
+}
+
 exports.updateProfile = async (req, res) => {
-    const { name, email, phone, address } = req.body
+    const { name, email, phone } = req.body
     const user = await User.findByIdAndUpdate(
         req.user._id,
-        { name, email, phone, address },
+        { name, email, phone },
         { new: true, runValidators: true }
     )
     res.json({ message: 'Profile updated successfully', user })

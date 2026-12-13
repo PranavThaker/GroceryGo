@@ -1,17 +1,18 @@
 // The only place that talks to the backend
-const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+export const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 let onUnauthorized = () => { };
 export const setUnauthorizedHandler = (handler) => { onUnauthorized = handler; };
 
-export async function api(path, { method = 'GET', body } = {}) {
+// body is sent as JSON; file is sent as it is, for photo uploads
+export async function api(path, { method = 'GET', body, file } = {}) {
     let response;
     try {
         response = await fetch(`${BASE_URL}${path}`, {
             method,
             credentials: 'include',
-            headers: body ? { 'Content-Type': 'application/json' } : undefined,
-            body: body ? JSON.stringify(body) : undefined
+            headers: body || file ? { 'Content-Type': file ? file.type : 'application/json' } : undefined,
+            body: file || (body ? JSON.stringify(body) : undefined)
         });
     } catch (error) {
         throw new Error('Network error. Please check if the server is running.');

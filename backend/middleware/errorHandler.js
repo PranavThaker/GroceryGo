@@ -11,6 +11,7 @@ const describe = error => {
     if (error.name === 'CastError') return [400, `Invalid ${error.path}`]
     if (error.code === 11000) return [409, `${Object.keys(error.keyValue || {})[0] || 'Value'} already exists`]
     if (error.type === 'entity.parse.failed') return [400, 'Invalid JSON']
+    if (error.type === 'entity.too.large') return [413, 'File is too large (2 MB at most)']
     return [500, 'Something went wrong']
 }
 

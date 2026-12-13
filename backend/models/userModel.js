@@ -1,4 +1,5 @@
 const mongoose = require('mongoose')
+const addressSchema = require('./addressSchema')
 const schema = new mongoose.Schema({
     name: { type: String, required: [true, 'Name is required'], trim: true },
     // Stored in lowercase, so one address cannot be registered twice
@@ -12,7 +13,11 @@ const schema = new mongoose.Schema({
     },
     password: { type: String, required: true },
     phone: { type: String, trim: true },
+    // Path of the uploaded profile picture
+    photo: String,
+    // Free-text address saved before the address book existed
     address: { type: String, trim: true },
+    addresses: [addressSchema],
     isAdmin: { type: Boolean, default: false }
 }, {
     timestamps: true,

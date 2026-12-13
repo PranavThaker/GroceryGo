@@ -5,6 +5,8 @@ const schema = new mongoose.Schema({
     items: [
         {
             product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+            // '' is the product's default pack
+            pack: { type: String, default: '' },
             quantity: {
                 type: Number,
                 required: true,

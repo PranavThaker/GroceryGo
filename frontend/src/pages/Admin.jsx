@@ -8,7 +8,7 @@ import ProductEditor from '../components/ProductEditor';
 import Sales from '../components/Sales';
 import Warehouses from '../components/Warehouses';
 import { LOW_STOCK } from '../constants/categories';
-import { useToast } from '../context/ToastContext';
+import { useApi } from '../hooks/useApi';
 import { date } from '../utils/sales';
 
 const TABS = [['dashboard', 'Dashboard', 'grid'], ['sales', 'Sales', 'chart'], ['users', 'Users', 'users'], ['orders', 'Orders', 'receipt'], ['warehouses', 'Warehouses', 'truck']];
@@ -16,7 +16,6 @@ const TABS = [['dashboard', 'Dashboard', 'grid'], ['sales', 'Sales', 'chart'], [
 let lastData = null;
 
 function Admin() {
-    const toast = useToast();
     const [tab, setTab] = useState('dashboard');
     const [data, setData] = useState(lastData);
     const [error, setError] = useState('');
@@ -25,8 +24,8 @@ function Admin() {
 
     const load = useCallback(async () => {
         try {
-            const [products, users, orders, stores] = await Promise.all([api('/api/products'), api('/api/admin/users'), api('/api/admin/orders'), api('/api/warehouses/summary')]);
-            lastData = { products, users: users.users, orders: orders.orders, warehouses: stores.warehouses, cities: stores.cities };
+            const [products, stats, stores] = await Promise.all([api('/api/products'), api('/api/admin/stats'), api('/api/warehouses/summary')]);
+            lastData = { products, stats, warehouses: stores.warehouses, cities: stores.cities };
             setData(lastData);
         } catch (error) {
             setError(error.message);
@@ -35,18 +34,11 @@ function Admin() {
 
     useEffect(() => { load(); }, [load]);
 
-    const change = async (action, message) => {
-        try {
-            await action;
-            toast(message);
-            await load();
-        } catch (error) {
-            toast(error.message, true);
-        }
-    };
-    const setStatus = (order, status) => change(api(`/api/admin/orders/${order._id}`, { method: 'PATCH', body: { status } }), 'Order updated');
+    // The user list is only fetched when its tab is opened
+    const { data: userData, error: userError } = useApi(tab === 'users' ? '/api/admin/users' : null);
+    const users = userData?.users || [];
 
-    const { products = [], users = [], orders = [], warehouses = [], cities = [] } = data || {};
+    const { products = [], stats: totals = {}, warehouses = [], cities = [] } = data || {};
     // One row for each pack that is running low. With warehouses, city by city.
     const productOf = id => products.find(p => p._id === id);
     const low = warehouses.length
@@ -58,10 +50,10 @@ function Admin() {
             key: `${p._id}-${pack.label}`, name: p.name, pack: pack.label, quantity: pack.stock, city: '', category: p.category, product: p
         })));
     const stats = [
-        ['Total Revenue', 'chart', `₹${orders.reduce((sum, order) => sum + (order.status === 'Cancelled' ? 0 : order.total), 0)}`],
-        ['Total Orders', 'receipt', orders.length],
-        ['Total Users', 'users', users.length],
-        ['Total Products', 'box', products.length]
+        ['Total Revenue', 'chart', `₹${(totals.revenue || 0).toLocaleString('en-IN')}`],
+        ['Total Orders', 'receipt', totals.orders],
+        ['Total Users', 'users', totals.users],
+        ['Total Products', 'box', totals.products]
     ];
 
     return (
@@ -85,7 +77,7 @@ function Admin() {
                                 <div className="panel tilt" key={label}><span className="round"><Icon name={symbol} /></span><p className="price" style={{ marginTop: 12 }}>{value}</p><p className="small muted">{label}</p></div>
                             ))}
                         </div>
-                        <section className="panel"><h2><Icon name="receipt" size={22} />Recent Orders</h2><OrderList orders={orders} /></section>
+                        <section className="panel"><h2><Icon name="receipt" size={22} />Recent Orders</h2><OrderList cities={totals.cities} /></section>
                         <section className="panel">
                             <h2><Icon name="alert" size={22} />Low Stock</h2>
                             <LowStock rows={low} onEdit={setEditing} />
@@ -93,13 +85,15 @@ function Admin() {
                     </>
                 )}
 
-                {data && tab === 'sales' && <Sales orders={orders} products={products} />}
+                {data && tab === 'sales' && <Sales cities={totals.cities} />}
 
                 {data && tab === 'warehouses' && <Warehouses warehouses={warehouses} cities={cities} onChanged={load} />}
 
                 {data && tab === 'users' && (
                     <>
-                        <div className="title-row"><h1>Users</h1><p className="muted">{users.length} accounts</p></div>
+                        <div className="title-row"><h1>Users</h1><p className="muted">{totals.users} accounts</p></div>
+                        {userError && <p className="alert" role="alert">{userError}</p>}
+                        {!userData && !userError && <div className="spinner" aria-label="Loading" />}
                         <div className="panel table-scroll">
                             <table>
                                 <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
@@ -121,7 +115,7 @@ function Admin() {
                 {data && tab === 'orders' && (
                     <>
                         <div className="title-row"><h1>Orders</h1></div>
-                        <div className="panel"><OrderList orders={orders} onStatus={setStatus} /></div>
+                        <div className="panel"><OrderList cities={totals.cities} editable onChanged={load} /></div>
                     </>
                 )}
             </main>

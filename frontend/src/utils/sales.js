@@ -1,10 +1,8 @@
-// Dates and grouping shared by the admin's order lists and sales figures
+// Dates and names shared by the admin's order lists and sales figures
 
 export const date = value => new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 export const money = value => `₹${Math.round(value).toLocaleString('en-IN')}`;
 export const NO_CITY = 'No city';
-export const cityOf = order => order.city || NO_CITY;
-export const citiesOf = orders => [...new Set(orders.map(cityOf))].sort();
 
 export const PERIODS = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['all', 'All time']];
 

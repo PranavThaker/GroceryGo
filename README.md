@@ -62,7 +62,7 @@ An online grocery store built with React, Express and MongoDB. Customers browse 
 ### 1. Clone
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/PranavThaker/GroceryGo.git
 cd GroceryGo
 ```
 
@@ -127,7 +127,7 @@ Reload the page to see the admin menu.
 | --- | --- | --- | --- |
 | `MONGO_URI` | Yes | - | MongoDB connection string |
 | `SESSION_SECRET` | Yes | - | Signs the session cookie |
-| `CLIENT_ORIGIN` | In production | `http://localhost:3000` | The only origin allowed to call the API |
+| `CLIENT_ORIGIN` | Only if the frontend is hosted separately | `http://localhost:3000` | The only origin allowed to call the API |
 | `PORT` | No | `5000` | API port |
 | `NODE_ENV` | No | - | `production` sends the cookie over HTTPS only and trusts one proxy |
 
@@ -135,7 +135,7 @@ Reload the page to see the admin menu.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `VITE_API_URL` | `http://localhost:5000` | API address; rebuild after changing it |
+| `VITE_API_URL` | `http://localhost:5000` in development, the site itself in a build | API address; rebuild after changing it |
 
 ## Scripts
 
@@ -280,7 +280,9 @@ Add `?warehouse=<id>` to the product list and detail requests to see one city's 
 | Method and path | Access | Purpose |
 | --- | --- | --- |
 | `GET /admin/users` | Admin | All users |
-| `GET /admin/orders` | Admin | All orders |
+| `GET /admin/stats` | Admin | Totals for the dashboard |
+| `GET /admin/orders` | Admin | Newest orders, filtered: `search`, `status`, `city`, `from`, `limit` |
+| `GET /admin/sales` | Admin | Sales figures, filtered: `from`, `to`, `status`, `city`, `category`, `search`, `compare`, `lines`, `timezone` |
 | `PATCH /admin/orders/:id` | Admin | Set `status` to Placed or Delivered |
 | `GET /admin/products` | Admin | All products |
 | `GET /misc/home`, `GET /misc/about` | Public | Short text responses |
@@ -335,11 +337,27 @@ GroceryGo/
 
 ## Deployment
 
-- Set `NODE_ENV=production` and `CLIENT_ORIGIN`, and serve both apps over HTTPS.
-- Serve the frontend and API from the same site, for example `shop.example.com` and `api.example.com`. The session cookie uses `SameSite=Lax`, so unrelated domains cannot stay logged in.
-- Set `VITE_API_URL` before `npm run build`.
-- Configure the static host to return `index.html` for unknown paths, so links such as `/products/:id` work.
-- Keep `backend/uploads/` on a persistent disk and back it up with the database.
+One service runs everything: the backend serves the built frontend, so there is one address and one deploy. On [Render](https://render.com), create a **Web Service** from the repository:
+
+| Setting | Value |
+| --- | --- |
+| Root directory | leave empty |
+| Build command | `npm run build` |
+| Start command | `npm start` |
+| Health check path | `/api/misc/home` |
+
+Environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `MONGO_URI` | Your MongoDB Atlas connection string, with the database name |
+| `SESSION_SECRET` | A long random value |
+| `NODE_ENV` | `production` |
+
+- In Atlas, under **Network Access**, allow the addresses your service connects from.
+- Uploaded photos are saved in `backend/uploads/`. Without a persistent disk they are lost on every restart or deploy. With one, mount it at `/opt/render/project/src/backend/uploads`.
+- Login needs HTTPS in production, which Render provides.
+- To host the frontend separately instead, set `VITE_API_URL` when building it and `CLIENT_ORIGIN` on the backend, and keep both on the same site (for example `shop.example.com` and `api.example.com`), or the session cookie is not sent.
 
 ## Customization
 

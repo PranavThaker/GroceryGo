@@ -19,4 +19,7 @@ const schema = new mongoose.Schema({
     status: { type: String, enum: ['Placed', 'Delivered', 'Cancelled'], default: 'Placed' }
 }, { timestamps: true })
 
+// The admin lists and totals orders by date
+schema.index({ createdAt: -1 })
+
 module.exports = mongoose.model('Order', schema)

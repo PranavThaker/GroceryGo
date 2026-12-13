@@ -1,5 +1,7 @@
 const { MONGO_URI, SESSION_SECRET, CLIENT_ORIGIN, isProduction } = require('./config/env')
 const express = require('express')
+const fs = require('fs')
+const path = require('path')
 const cors = require('cors')
 const session = require('express-session')
 const { MongoStore } = require('connect-mongo')
@@ -9,6 +11,18 @@ const app = express()
 
 // Needed for secure cookies behind a hosting proxy
 if (isProduction) app.set('trust proxy', 1)
+
+// The built frontend, when there is one. It comes before sessions, so files cost no database reads.
+const SITE = path.join(__dirname, '..', 'frontend', 'build')
+if (fs.existsSync(SITE)) {
+    app.use(express.static(SITE))
+    // Pages such as /products/123 exist only in the browser, so they all get index.html
+    app.use((req, res, next) => {
+        const page = req.method === 'GET' && !/^\/(api|uploads)(\/|$)/.test(req.path) && !path.extname(req.path)
+        if (!page) return next()
+        res.sendFile(path.join(SITE, 'index.html'))
+    })
+}
 
 app.use(cors({
     origin: CLIENT_ORIGIN,

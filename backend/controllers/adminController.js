@@ -9,11 +9,6 @@ exports.getAllUsers = async (req, res) => {
     res.json({ users })
 }
 
-exports.getAllOrders = async (req, res) => {
-    const orders = await Order.find().sort({ createdAt: -1 }).populate('user', 'name email')
-    res.json({ orders })
-}
-
 exports.updateOrder = async (req, res) => {
     // Cancelling is the customer's action, and a cancelled order stays cancelled: its stock has been returned
     const { status } = req.body

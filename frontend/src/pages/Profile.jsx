@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { api } from '../api/client';
 import AddressBook from '../components/AddressBook';
+import ChangePassword from '../components/ChangePassword';
 import Icon from '../components/Icon';
 import ProfilePhoto from '../components/ProfilePhoto';
 import StarRating from '../components/StarRating';
@@ -61,7 +62,10 @@ function Details() {
     );
 }
 
+const BADGES = { Placed: 'badge-sun', Delivered: 'badge-ok', Cancelled: 'badge-danger' };
+
 function Orders() {
+    const toast = useToast();
     const [orders, setOrders] = useState(null);
     const [error, setError] = useState('');
 
@@ -75,6 +79,17 @@ function Orders() {
     }, []);
 
     useEffect(() => { load(); }, [load]);
+
+    const cancel = async order => {
+        if (!window.confirm(`Cancel your order of ₹${order.total}?`)) return;
+        try {
+            await api(`/api/orders/${order._id}/cancel`, { method: 'POST' });
+            toast('Order cancelled');
+        } catch (error) {
+            toast(error.message, true);
+        }
+        load();
+    };
 
     return (
         <section className="panel wide" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -95,7 +110,7 @@ function Orders() {
                             <strong>{new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} · Cash on delivery</strong>
                         </div>
                         <div className="row">
-                            <span className={`badge ${order.status === 'Delivered' ? 'badge-ok' : 'badge-sun'}`}>{order.status}</span>
+                            <span className={`badge ${BADGES[order.status]}`}>{order.status}</span>
                             <span className="mono">₹{order.total}</span>
                         </div>
                     </div>
@@ -109,12 +124,15 @@ function Orders() {
                                         {item.available ? <Link to={`/products/${item.product}`} style={{ fontWeight: 600 }}>{item.name}</Link> : <strong>{item.name}</strong>}
                                         <p className="small muted">{item.pack} · {item.quantity} x ₹{item.price}</p>
                                     </div>
-                                    {item.available && <StarRating productId={item.product} value={item.rating} onSaved={load} />}
+                                    {item.available && order.status !== 'Cancelled' && <StarRating productId={item.product} value={item.rating} onSaved={load} />}
                                 </div>
                             </div>
                         );
                     })}
-                    <p className="small muted">Deliver to: {order.address} · {order.phone}</p>
+                    <div className="row between">
+                        <p className="small muted">Deliver to: {order.address} · {order.phone}</p>
+                        {order.status === 'Placed' && <button type="button" className="btn btn-danger" onClick={() => cancel(order)}>Cancel order</button>}
+                    </div>
                 </article>
             ))}
         </section>
@@ -169,6 +187,7 @@ function Profile() {
                 <div className="narrow" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
                     <Details />
                     <AddressBook />
+                    <ChangePassword />
                 </div>
                 <Orders />
             </div>

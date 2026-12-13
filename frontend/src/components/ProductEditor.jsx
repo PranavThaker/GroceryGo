@@ -61,6 +61,11 @@ function ProductEditor({ product, onClose, onSaved }) {
     const set = (key, value) => setForm(current => ({ ...current, [key]: value }));
     const setPack = (index, key, value) => set('packs', form.packs.map((p, i) => i === index ? { ...p, [key]: value } : p));
 
+    // A city does not sell the product when its boxes are blank for every pack
+    const notSold = id => form.packs.every(p => (p.city[id] ?? '') === '');
+    // Turning selling back on starts each pack at 0, ready for the real figure
+    const setNotSold = (id, off) => set('packs', form.packs.map(p => ({ ...p, city: { ...p.city, [id]: off ? '' : p.city[id] || '0' } })));
+
     const addPhoto = async event => {
         const file = event.target.files[0];
         event.target.value = '';
@@ -181,6 +186,17 @@ function ProductEditor({ product, onClose, onSaved }) {
                             <button type="button" className="link-btn" onClick={() => set('packs', [...form.packs, { label: '', price: '', stock: '', city: {} }])}>+ Add pack size</button>
                         )}
                     </div>
+                    {enabled && warehouses.length > 0 && (
+                        <fieldset className="city-off" disabled={!stockReady}>
+                            <legend className="field">Not selling in</legend>
+                            {warehouses.map(w => (
+                                <label className="row small" key={w._id}>
+                                    <input type="checkbox" checked={stockReady && notSold(w._id)} onChange={e => setNotSold(w._id, e.target.checked)} />{w.city}
+                                </label>
+                            ))}
+                            <p className="small muted">Tick a city to hide this product there. Saved with the other changes.</p>
+                        </fieldset>
+                    )}
                     {error && <p className="alert" role="alert">{error}</p>}
                 </div>
                 <footer>

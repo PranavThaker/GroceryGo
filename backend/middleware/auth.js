@@ -5,7 +5,8 @@ const HttpError = require('../utils/httpError')
 const requireAuth = async (req, res, next) => {
     const id = req.session.user?._id
     const user = id && await User.findById(id)
-    if (!user) throw new HttpError(401, 'Authentication required')
+    const outdated = user?.passwordChangedAt > (req.session.user?.since || 0)
+    if (!user || outdated) throw new HttpError(401, 'Authentication required')
     req.user = user
     next()
 }

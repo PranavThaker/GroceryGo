@@ -16,7 +16,7 @@ const schema = new mongoose.Schema({
     address: { type: String, required: true },
     // The city of the warehouse that supplies the order
     city: String,
-    status: { type: String, enum: ['Placed', 'Delivered'], default: 'Placed' }
+    status: { type: String, enum: ['Placed', 'Delivered', 'Cancelled'], default: 'Placed' }
 }, { timestamps: true })
 
 module.exports = mongoose.model('Order', schema)

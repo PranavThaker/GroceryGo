@@ -105,7 +105,7 @@ export function AuthField({ icon, label, type, ...props }) {
     );
 }
 
-// How hard a new password is to guess, from 0 to 4. A hint only, nothing is refused.
+// How hard a new password is to guess, from 0 to 4. A hint only; the server sets the minimum.
 export function PasswordStrength({ value }) {
     if (!value) return null;
     const score = [value.length >= 8, /[a-z]/.test(value) && /[A-Z]/.test(value), /\d/.test(value), /[^A-Za-z0-9]/.test(value)].filter(Boolean).length;

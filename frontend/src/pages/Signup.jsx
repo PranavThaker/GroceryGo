@@ -45,6 +45,7 @@ function Signup() {
                 <AuthField icon="mail" label="Email" type="email" name="email" autoComplete="email" value={form.email} onChange={handleChange} />
                 <AuthField icon="lock" label="Password" type="password" name="password" autoComplete="new-password" value={form.password} onChange={handleChange} />
                 <PasswordStrength value={form.password} />
+                <p className="small muted">At least 8 characters, with a letter and a number.</p>
                 <button type="submit" className="btn btn-primary btn-block" disabled={loading || done}>{loading ? 'Creating Account...' : 'Sign Up'}</button>
             </form>
         </AuthPanel>

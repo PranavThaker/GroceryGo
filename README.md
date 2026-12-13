@@ -1,279 +1,361 @@
-# GroceryGo - Online Grocery Store
+# GroceryGo
 
-A modern, responsive online grocery store built with React.js, Node.js, Express, and MongoDB. Features include user authentication, product management, shopping cart, cash-on-delivery orders, product reviews, and an admin dashboard.
+An online grocery store built with React, Express and MongoDB. Customers browse products, fill a cart and place cash-on-delivery orders. Admins manage products, orders, city warehouses and sales figures.
+
+## Contents
+
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [Scripts](#scripts)
+- [How it works](#how-it-works)
+- [API reference](#api-reference)
+- [Project structure](#project-structure)
+- [Deployment](#deployment)
+- [Customization](#customization)
+- [Limitations](#limitations)
 
 ## Features
 
-### 🛒 Customer Features
+### Customers
 
-- **User Authentication**: Secure login/signup system
-- **Product Browsing**: Browse products by category with search and filter
-- **Shopping Cart**: Choose a pack size, add/remove items, update quantities
-- **Orders**: Place a cash-on-delivery order (there is no online payment)
-- **Address Book**: Save up to 10 Indian addresses (name, mobile number, house, street, landmark, city, state, PIN code)
-- **City Stock**: The visitor picks a saved address, shares their location or chooses a city, and sees that city's products and stock
-- **Profile**: Change your username and profile photo
-- **Sharing**: Send a link to your cart or to a saved address. It works for 7 days, for signed-in customers
-- **Ratings**: After ordering a product, tap a star to rate it. The store shows only the average, in stars
-- **Product Pages**: Up to 3 photos, pack sizes, stock warnings and the average rating
-- **Quick Picks**: Four daily favourites on the home page
-- **User Profile**: Manage personal information and view order history
-- **Responsive Design**: Works on desktop, tablet, and mobile
+- **Accounts** - sign up, log in, change password, edit name, email and phone, add a profile photo
+- **Catalogue** - seven categories, search by name or description, sort by name, price or category
+- **Product pages** - up to 3 photos, pack sizes with their own price and stock, low-stock warnings, average rating, related products
+- **Cart** - each pack size is its own line, with quantity controls
+- **Checkout** - cash on delivery to a saved address, free shipping
+- **Orders** - order history, and cancellation of orders that are not yet delivered
+- **Ratings** - 1 to 5 stars for products you have ordered
+- **Address book** - up to 10 Indian addresses
+- **City stock** - choose a city, pick a saved address or share your location to see what that city sells
+- **Sharing** - send a link to your cart or an address; it works for 7 days, for signed-in customers
+- **Responsive layout** - desktop, tablet and mobile
 
-### 👨‍💼 Admin Features
+### Admins
 
-- **Dashboard**: Overview of sales, users, and products
-- **Product Management**: Add, edit and delete products, upload photos, set price and stock for each pack size
-- **User Management**: View and manage user accounts
-- **Order Management**: View orders and mark them delivered
-- **Warehouses**: One per city, each with its own stock for every pack size
-- **Real-time Statistics**: Sales and inventory analytics
+- **Dashboard** - revenue, order, user and product totals, recent orders and low stock
+- **Sales** - figures by period, order status, city, category and product, with charts, top products, top customers and every sale line
+- **Products** - add, edit and delete, with photo upload and up to 6 pack sizes
+- **Orders** - search and filter all orders, set them to Placed or Delivered
+- **Users** - list of accounts and their roles
+- **Warehouses** - one per city, each with its own stock
 
-## Tech Stack
+## Tech stack
 
-### Frontend
+| Part | Technology |
+| --- | --- |
+| Frontend | React 19, React Router 7, Vite 8, plain CSS |
+| Backend | Node.js, Express 5 |
+| Database | MongoDB with Mongoose 9 |
+| Authentication | Server sessions (`express-session`, stored in MongoDB), `bcrypt` |
+| Security | CORS limited to one origin, `express-rate-limit` |
 
-- **React.js 19** - UI framework
-- **Vite** - Build tool and dev server
-- **Plain CSS** - One stylesheet, `frontend/src/theme.css`
-- **React Router** - Navigation
-
-### Backend
-
-- **Node.js** - Runtime environment
-- **Express.js** - Web framework
-- **MongoDB** - Database
-- **Mongoose** - ODM
-- **Express Session** - Session management
-- **CORS** - Cross-origin resource sharing
-
-## Installation & Setup
+## Getting started
 
 ### Prerequisites
 
-- Node.js (v20.19+ or v22.12+)
-- MongoDB (v5 or higher)
-- npm or yarn
+- Node.js 20.19+ or 22.12+
+- MongoDB 5 or higher, running
+- npm
 
-### 1. Clone the Repository
+### 1. Clone
 
 ```bash
 git clone <repository-url>
-cd grocerygo
+cd GroceryGo
 ```
 
-### 2. Backend Setup
+### 2. Set up the backend
 
 ```bash
 cd backend
 npm install
 ```
 
-Copy `.env.example` to `.env` and set `SESSION_SECRET` to a long random string. The server does not start without `SESSION_SECRET` and `MONGO_URI`.
+Copy `.env.example` to `.env` and set `SESSION_SECRET` to a long random string. This command prints one:
 
-### 3. Database Setup
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
-Make sure MongoDB is running on your system. The application will connect to `mongodb://localhost:27017/grocerygo`
-
-### 4. Seed the Database
+### 3. Add the sample products
 
 ```bash
 npm run seed
 ```
 
-This adds or updates the sample products. It does not create users. To make an account an admin, sign up in the app and then run:
+This adds 35 products. It does not create any users.
+
+> Running it again resets the description, photo, category, price and stock of the sample products.
+
+### 4. Start the backend
+
+```bash
+npm run dev
+```
+
+The API runs at `http://localhost:5000`.
+
+### 5. Start the frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+Open `http://localhost:3000`.
+
+### 6. Make an admin
+
+Sign up in the app, then run this in `backend/`:
 
 ```bash
 npm run create-admin -- you@example.com
 ```
 
-#### Upgrading an existing database
+Reload the page to see the admin menu.
 
-Back up the database first. Each command only reports what it would change until you add `-- --apply`.
+## Configuration
+
+### Backend (`backend/.env`)
+
+| Variable | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `MONGO_URI` | Yes | - | MongoDB connection string |
+| `SESSION_SECRET` | Yes | - | Signs the session cookie |
+| `CLIENT_ORIGIN` | In production | `http://localhost:3000` | The only origin allowed to call the API |
+| `PORT` | No | `5000` | API port |
+| `NODE_ENV` | No | - | `production` sends the cookie over HTTPS only and trusts one proxy |
+
+### Frontend (`frontend/.env`, optional)
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `VITE_API_URL` | `http://localhost:5000` | API address; rebuild after changing it |
+
+## Scripts
+
+### Backend
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Start the server |
+| `npm run dev` | Start with restart on file changes |
+| `npm run seed` | Add or update the sample products |
+| `npm run create-admin -- <email>` | Give an existing account admin rights |
+| `npm run fix-carts` | Report duplicate carts and invalid items |
+| `npm run fix-data` | Report emails and categories in an old format |
+
+### Frontend
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Development server on port 3000 |
+| `npm run build` | Production build in `frontend/build/` |
+| `npm run preview` | Serve the production build on port 3000 |
+
+### Upgrading an older database
+
+Back up the database first. `fix-carts` and `fix-data` only report until you add `-- --apply`:
 
 ```bash
-npm run fix-carts   # merges duplicate carts, removes invalid items
-npm run fix-data    # lowercases emails, renames old categories
+npm run fix-carts -- --apply
+npm run fix-data -- --apply
 ```
 
-Pack sizes, orders and reviews need no migration. A product without pack sizes is shown as one pack, using the size in its name.
+Pack sizes, orders and ratings need no migration. A product without pack sizes is shown as one pack, using the size in its name.
 
-#### City warehouses
+## How it works
 
-Until a warehouse exists, every visitor sees the stock saved on each product. To sell by city, open **Admin → Warehouses**:
+### Sessions and passwords
 
-1. Open your first warehouse with "Start with a copy of the current stock" ticked.
-2. Open the other cities without it, then enter their stock in the product editor. A blank box means that city does not sell the pack.
-
-Prices are the same in every city. An order takes stock from the warehouse of the delivery address's city. The visitor's location is compared with the warehouse cities inside the browser (60 km limit) and is not sent anywhere. Browsers only share a location on `localhost` or over HTTPS. Cities are listed in `backend/constants/cities.js`.
-
-#### Uploaded photos
-
-Photos added by an admin are stored in `backend/uploads/`. That folder is not in git, so back it up, and use a persistent disk when hosting.
-
-### 5. Start Backend Server
-
-```bash
-npm start
-# or for development with auto-restart
-npm run dev
-```
-
-Backend will run on `http://localhost:5000`
-
-### 6. Frontend Setup
-
-```bash
-cd ../frontend
-npm install
-```
-
-The app calls `http://localhost:5000`. To use another address, copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_URL`.
-
-### 7. Start Frontend Development Server
-
-```bash
-npm start
-```
-
-Frontend will run on `http://localhost:3000`
-
-## Project Structure
-
-```
-grocerygo/
-├── backend/
-│   ├── config/        # environment and database
-│   ├── constants/     # product categories
-│   ├── controllers/
-│   ├── middleware/    # login checks, error responses
-│   ├── models/        # user, product, cart, order, review
-│   ├── routes/
-│   ├── scripts/       # admin creation and data fixes
-│   ├── utils/
-│   ├── app.js
-│   ├── server.js
-│   └── seed.js
-├── frontend/
-│   ├── public/        # product photos used by the sample data
-│   ├── src/
-│   │   ├── api/
-│   │   ├── assets/    # home page pictures
-│   │   ├── components/
-│   │   ├── constants/
-│   │   ├── context/   # login, cart, messages
-│   │   ├── hooks/
-│   │   ├── pages/
-│   │   ├── utils/
-│   │   ├── App.jsx
-│   │   ├── index.jsx
-│   │   └── theme.css
-│   ├── index.html
-│   └── vite.config.mjs
-└── README.md
-```
-
-## API Endpoints
-
-### Authentication
-
-- `POST /api/auth/signup` - User registration
-- `POST /api/auth/login` - User login
-- `POST /api/auth/logout` - User logout
-- `GET /api/auth/session` - Check session
-- `PUT /api/auth/profile` - Update profile
-- `PUT /api/auth/photo`, `DELETE /api/auth/photo` - Change or remove the profile photo
-
-### Products
-
-- `GET /api/products` - Get all products
-- `GET /api/products/:id` - Get single product
-- `POST /api/products` - Create product (admin)
-- `PUT /api/products/:id` - Update product (admin)
-- `DELETE /api/products/:id` - Delete product (admin)
-- `POST /api/products/images` - Upload a PNG, JPG or WebP photo, 2 MB at most (admin)
-
-### Ratings
-
-- `GET /api/products/:id/review` - Whether you can rate this product, and your rating
-- `PUT /api/products/:id/review` - Add or change your rating (only for products you have ordered)
-
-### Addresses
-
-- `POST /api/addresses` - Save an address
-- `PUT /api/addresses/:id` - Change an address
-- `DELETE /api/addresses/:id` - Delete an address and stop its share links
-
-### Warehouses
-
-- `GET /api/warehouses` - Cities with a warehouse
-- `GET /api/warehouses/summary` - Stock figures per warehouse (admin)
-- `POST /api/warehouses` - Open a warehouse (admin)
-- `DELETE /api/warehouses/:id` - Remove a warehouse and its stock (admin)
-- `GET /api/products/:id/stock`, `PUT /api/products/:id/stock` - Stock of a product in each city (admin)
-
-Add `?warehouse=<id>` to the product and cart requests to see one city's stock.
-
-### Sharing
-
-- `POST /api/shares` - Make a link to your cart or one of your addresses
-- `GET /api/shares/:token` - What a link contains
-- `POST /api/shares/:token/accept` - Copy it into your own cart or address book
+- Logging in creates a session that lasts 24 hours.
+- Passwords need at least 8 characters with a letter and a number, and are stored as bcrypt hashes.
+- Changing the password logs out every other session.
+- Signup, login and password change allow 10 failed attempts per IP address in 15 minutes.
 
 ### Orders
 
-- `GET /api/orders` - Your orders
-- `POST /api/orders` - Order everything in the cart to a saved address (`addressId`), cash on delivery
+An order starts as **Placed**. An admin can mark it **Delivered**. The customer can cancel it while it is Placed, which returns the items to stock. Each order keeps its own copy of names, photos and prices, so later product edits do not change it.
+
+### City warehouses
+
+Until a warehouse exists, every visitor sees the stock saved on each product. To sell by city, open **Admin → Warehouses**:
+
+1. Open the first warehouse with "Start with a copy of the current stock" ticked.
+2. Open other cities without it, then enter their stock in the product editor. A blank box means that city does not sell the pack.
+
+Then:
+
+- Prices are the same in every city.
+- An order takes stock from the warehouse in the delivery address's city, and is refused if there is none.
+- Location detection picks the nearest warehouse within 60 km. The position is compared in the browser and is not sent to the server.
+- Browsers share a location only on `localhost` or over HTTPS.
+
+The cities a warehouse can be opened in are listed in `backend/constants/cities.js`.
+
+### Uploaded photos
+
+Product and profile photos (PNG, JPG or WebP, 2 MB at most) are saved in `backend/uploads/`. That folder is not in git.
+
+## API reference
+
+All routes start with `/api`. Errors are returned as `{ "message": "..." }`.
+
+Access: **Public** needs no login, **User** needs a session, **Admin** needs an admin account.
+
+### Authentication
+
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `POST /auth/signup` | Public | Create an account (`name`, `email`, `password`) |
+| `POST /auth/login` | Public | Log in (`email`, `password`) |
+| `POST /auth/logout` | Public | Log out |
+| `GET /auth/session` | User | The signed-in user, including saved addresses |
+| `PUT /auth/profile` | User | Change `name`, `email` or `phone` |
+| `PUT /auth/password` | User | Change password (`currentPassword`, `newPassword`) |
+| `PUT /auth/photo` | User | Upload a profile photo (raw image body) |
+| `DELETE /auth/photo` | User | Remove the profile photo |
+
+### Products and ratings
+
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `GET /products` | Public | List products |
+| `GET /products/:id` | Public | One product |
+| `POST /products` | Admin | Create a product |
+| `PUT /products/:id` | Admin | Update a product |
+| `DELETE /products/:id` | Admin | Delete a product |
+| `POST /products/images` | Admin | Upload a photo (raw image body) |
+| `GET /products/:id/stock` | Admin | Stock in each warehouse |
+| `PUT /products/:id/stock` | Admin | Replace the stock in all warehouses |
+| `GET /products/:id/review` | Public | Whether you can rate, and your rating |
+| `PUT /products/:id/review` | User | Rate a product you have ordered (`rating`) |
+
+Add `?warehouse=<id>` to the product list and detail requests to see one city's stock.
 
 ### Cart
 
-- `GET /api/cart` - Get user cart
-- `POST /api/cart` - Add item to cart
-- `PUT /api/cart/:productId` - Update cart item quantity
-- `DELETE /api/cart/:productId` - Remove item from cart
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `GET /cart` | User | Cart lines (accepts `?warehouse=<id>`) |
+| `POST /cart` | User | Add an item (`productId`, `quantity`, `pack`, `warehouse`) |
+| `PUT /cart/:productId` | User | Set a quantity (`quantity`, `pack`); 0 removes the line |
+| `DELETE /cart/:productId` | User | Remove a line (`?pack=`) |
 
-### Admin
+### Orders
 
-- `GET /api/admin/users` - Get all users
-- `GET /api/admin/orders` - Get all orders
-- `PATCH /api/admin/orders/:id` - Set an order to Placed or Delivered
-- `GET /api/admin/products` - Get all products
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `GET /orders` | User | Your orders |
+| `POST /orders` | User | Order the whole cart (`addressId`) |
+| `POST /orders/:id/cancel` | User | Cancel a Placed order |
 
-## Usage
+### Addresses and sharing
 
-### For Customers
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `POST /addresses` | User | Save an address |
+| `PUT /addresses/:id` | User | Change an address |
+| `DELETE /addresses/:id` | User | Delete an address and its share links |
+| `POST /shares` | User | Create a link (`type`: `cart` or `address`, plus `addressId`) |
+| `GET /shares/:token` | User | What a link contains |
+| `POST /shares/:token/accept` | User | Copy it into your cart or address book |
 
-1. **Register/Login**: Create an account or login with existing credentials
-2. **Browse Products**: Use search and filters to find products
-3. **Add to Cart**: Click "Add to Cart" on any product
-4. **Manage Cart**: View cart, update quantities, or remove items
-5. **Checkout**: Choose a saved address or add one, then place the order and pay on delivery
-6. **Profile**: Update personal information, view orders and review what you ordered
+### Warehouses
 
-### For Admins
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `GET /warehouses` | Public | Cities with a warehouse |
+| `GET /warehouses/summary` | Admin | Stock figures and cities without a warehouse |
+| `POST /warehouses` | Admin | Open a warehouse (`city`, `copyStock`) |
+| `DELETE /warehouses/:id` | Admin | Remove a warehouse and its stock |
 
-1. **Login**: Use an admin account (see Seed the Database)
-2. **Dashboard**: View sales statistics and overview
-3. **Manage Products**: Add, edit, or delete products
-4. **User Management**: View user accounts and details
-5. **Order Management**: Track and manage customer orders
+### Admin and other
+
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `GET /admin/users` | Admin | All users |
+| `GET /admin/orders` | Admin | All orders |
+| `PATCH /admin/orders/:id` | Admin | Set `status` to Placed or Delivered |
+| `GET /admin/products` | Admin | All products |
+| `GET /misc/home`, `GET /misc/about` | Public | Short text responses |
+
+## Project structure
+
+```
+GroceryGo/
+├── backend/
+│   ├── config/         # settings and database connection
+│   ├── constants/      # categories, cities, states
+│   ├── controllers/    # request handlers
+│   ├── middleware/     # login checks, error responses
+│   ├── models/         # Mongoose schemas
+│   ├── routes/
+│   ├── scripts/        # admin creation and data fixes
+│   ├── utils/          # addresses, pack sizes, stock, passwords
+│   ├── app.js          # Express app
+│   ├── server.js       # entry point
+│   └── seed.js         # sample products
+└── frontend/
+    ├── public/         # sample product photos and icons
+    ├── src/
+    │   ├── api/        # the only code that calls the backend
+    │   ├── assets/     # home page pictures
+    │   ├── components/
+    │   ├── constants/
+    │   ├── context/    # login, cart, city, messages
+    │   ├── hooks/
+    │   ├── pages/
+    │   ├── utils/
+    │   ├── App.jsx     # routes
+    │   ├── index.jsx   # entry point
+    │   ├── theme.css   # colours, fonts and layout
+    │   └── motion.css  # animation
+    ├── index.html
+    └── vite.config.mjs
+```
+
+### Data models
+
+| Model | Holds |
+| --- | --- |
+| `User` | Account, password hash, photo, saved addresses |
+| `Product` | Details, photos, pack sizes, rating summary |
+| `Cart` | One per user |
+| `Order` | Items, total, delivery address, status |
+| `Review` | One rating per user per product |
+| `Share` | A copy of a cart or address, deleted after it expires |
+| `Warehouse` | One per city |
+| `Stock` | Quantity of one pack in one warehouse |
+
+## Deployment
+
+- Set `NODE_ENV=production` and `CLIENT_ORIGIN`, and serve both apps over HTTPS.
+- Serve the frontend and API from the same site, for example `shop.example.com` and `api.example.com`. The session cookie uses `SameSite=Lax`, so unrelated domains cannot stay logged in.
+- Set `VITE_API_URL` before `npm run build`.
+- Configure the static host to return `index.html` for unknown paths, so links such as `/products/:id` work.
+- Keep `backend/uploads/` on a persistent disk and back it up with the database.
 
 ## Customization
 
-### Adding New Categories
+**Add a category**
 
-1. Add it to `backend/constants/categories.js` and `frontend/src/constants/categories.js`, with a background tint
-2. Add a tile in `frontend/src/pages/Home.jsx` if it should appear on the home page
+1. Add it to `backend/constants/categories.js`.
+2. Add it to `frontend/src/constants/categories.js`, with a background tint and an icon.
+3. Add a tile in `frontend/src/pages/Home.jsx` if it should appear on the home page.
 
-### Styling Changes
+**Add a warehouse city** - add it to `backend/constants/cities.js`.
 
-Edit `frontend/src/theme.css`. Colours and fonts are CSS variables in `:root`.
+**Change the look** - colours and fonts are CSS variables in `:root` in `frontend/src/theme.css`.
 
-### Adding New Features
+## Limitations
 
-1. Create new components in `frontend/src/components/`
-2. Add new pages in `frontend/src/pages/`
-3. Create corresponding backend routes and controllers
-4. Update the main App.jsx routing
-
-**Happy Shopping! 🛒**
+- Payment is cash on delivery only.
+- Addresses are Indian addresses only.
+- There is no email verification or forgotten-password reset.
+- There are no automated tests.

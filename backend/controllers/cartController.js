@@ -98,7 +98,7 @@ exports.updateCartItem = async (req, res) => {
     const change = quantity <= 0
         ? { $pull: { items: { product: productId, pack: packMatch(pack) } } }
         : { $set: { 'items.$.quantity': quantity } }
-    const cart = await Cart.findOneAndUpdate({ user, items: lineOf(productId, pack) }, change, { new: true })
+    const cart = await Cart.findOneAndUpdate({ user, items: lineOf(productId, pack) }, change, { returnDocument: 'after' })
 
     if (!cart) {
         throw new HttpError(404, (await Cart.exists({ user })) ? 'Item not found in cart' : 'Cart not found')
@@ -114,7 +114,7 @@ exports.removeFromCart = async (req, res) => {
     const cart = await Cart.findOneAndUpdate(
         { user: req.user._id },
         { $pull: { items: { product: productId, pack: packMatch(pack) } } },
-        { new: true }
+        { returnDocument: 'after' }
     )
     if (!cart) throw new HttpError(404, 'Cart not found')
     res.json({ message: 'Item removed from cart successfully', cart })

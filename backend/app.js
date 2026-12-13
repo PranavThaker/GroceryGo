@@ -2,7 +2,7 @@ const { MONGO_URI, SESSION_SECRET, CLIENT_ORIGIN, isProduction } = require('./co
 const express = require('express')
 const cors = require('cors')
 const session = require('express-session')
-const MongoStore = require('connect-mongo')
+const { MongoStore } = require('connect-mongo')
 const { notFound, errorHandler } = require('./middleware/errorHandler')
 
 const app = express()

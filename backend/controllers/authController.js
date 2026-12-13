@@ -1,6 +1,7 @@
 const User = require('../models/userModel')
 const bcrypt = require('bcrypt')
 const HttpError = require('../utils/httpError')
+const passwordProblem = require('../utils/password')
 const { saveImage, removeImage } = require('./uploadController')
 
 // Rejects objects such as {"$ne": null} that would otherwise reach the database query
@@ -11,6 +12,8 @@ exports.signup = async (req, res) => {
     if (!areStrings(name, email, password)) {
         throw new HttpError(400, 'Name, email and password are required')
     }
+    const problem = passwordProblem(password)
+    if (problem) throw new HttpError(400, problem)
     if (await User.findOne({ email })) {
         throw new HttpError(409, 'User already exists')
     }
@@ -31,7 +34,7 @@ exports.login = async (req, res) => {
     // New session ID at login, to prevent session fixation
     await new Promise((resolve, reject) =>
         req.session.regenerate(error => error ? reject(error) : resolve()))
-    req.session.user = { _id: user._id }
+    req.session.user = { _id: user._id, since: Date.now() }
     res.json({ message: "Login Successful", user })
 }
 
@@ -47,8 +50,30 @@ exports.checkSession = (req, res) => {
     res.json({ user: req.user })
 }
 
+// Also signs the account out everywhere else
+exports.changePassword = async (req, res) => {
+    const { currentPassword, newPassword } = req.body
+    if (!areStrings(currentPassword, newPassword)) {
+        throw new HttpError(400, 'Current and new password are required')
+    }
+    // 400, not 401: the session is still valid
+    if (!(await bcrypt.compare(currentPassword, req.user.password))) {
+        throw new HttpError(400, 'Current password is wrong')
+    }
+    const problem = passwordProblem(newPassword)
+    if (problem) throw new HttpError(400, problem)
+    if (newPassword === currentPassword) throw new HttpError(400, 'Choose a password you are not using now')
+
+    const changed = Date.now()
+    req.user.password = await bcrypt.hash(newPassword, 10)
+    req.user.passwordChangedAt = changed
+    await req.user.save({ validateModifiedOnly: true })
+    req.session.user.since = changed
+    res.json({ message: 'Password changed' })
+}
+
 const setPhoto = async (user, photo) => {
-    const updated = await User.findByIdAndUpdate(user._id, photo ? { photo } : { $unset: { photo: 1 } }, { new: true })
+    const updated = await User.findByIdAndUpdate(user._id, photo ? { photo } : { $unset: { photo: 1 } }, { returnDocument: 'after' })
     await removeImage(user.photo)
     return updated
 }
@@ -68,7 +93,7 @@ exports.updateProfile = async (req, res) => {
     const user = await User.findByIdAndUpdate(
         req.user._id,
         { name, email, phone },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
     )
     res.json({ message: 'Profile updated successfully', user })
 }

@@ -21,7 +21,8 @@ function Header() {
     const toast = useToast();
     const { enabled, warehouse, openPicker } = useShopLocation();
     // While managing products the admin is editing, not shopping
-    const managing = useLocation().pathname === '/admin/products';
+    const { pathname } = useLocation();
+    const managing = isAdmin && pathname === '/products';
 
     const signOut = () => logout().catch(error => toast(error.message, true));
 

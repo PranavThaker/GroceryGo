@@ -79,6 +79,32 @@ exports.placeOrder = async (req, res) => {
     }
 }
 
+// Only an order that has not been delivered can be cancelled. Its items go back into stock.
+exports.cancelOrder = async (req, res) => {
+    const { id } = req.params
+    if (!/^[a-f\d]{24}$/i.test(id)) throw new HttpError(404, 'Order not found')
+
+    // Changing the status in one step means stock cannot be returned twice
+    const user = req.user._id
+    const order = await Order.findOneAndUpdate({ _id: id, user, status: 'Placed' }, { status: 'Cancelled' }, { returnDocument: 'after' })
+    if (!order) {
+        const found = await Order.findOne({ _id: id, user })
+        if (!found) throw new HttpError(404, 'Order not found')
+        throw new HttpError(409, `This order is already ${found.status.toLowerCase()}`)
+    }
+
+    // Stock goes back where it came from. A warehouse or product removed since then is skipped.
+    const warehouse = order.city ? await warehouseForCity(order.city) : null
+    if (!order.city || warehouse) {
+        for (const { product: productId, pack: label, quantity } of order.items) {
+            const product = await Product.findById(productId)
+            const pack = product && findPack(product, label)
+            if (pack) await moveStock(product, pack, quantity, warehouse)
+        }
+    }
+    res.json({ message: 'Order cancelled', order })
+}
+
 exports.getMyOrders = async (req, res) => {
     const [orders, reviews] = await Promise.all([
         Order.find({ user: req.user._id }).sort({ createdAt: -1 }).lean(),

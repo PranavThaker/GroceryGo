@@ -4,7 +4,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js",
+    "dev": "node --watch server.js",
     "seed": "node seed.js",
     "fix-carts": "node scripts/fixCarts.js",
     "create-admin": "node scripts/createAdmin.js",
@@ -12,15 +12,12 @@
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
-    "connect-mongo": "^5.1.0",
+    "connect-mongo": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.6",
     "express-session": "^1.18.2",
-    "mongoose": "^8.17.1"
-  },
-  "devDependencies": {
-    "nodemon": "^3.0.0"
+    "mongoose": "^9.13.4"
   }
 }

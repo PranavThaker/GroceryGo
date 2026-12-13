@@ -4,7 +4,6 @@ const PATHS = {
     arrow: 'M4 12h16 M14 6l6 6-6 6',
     back: 'M20 12H4 M10 6l-6 6 6 6',
     bolt: 'M13 3L4 14h7l-1 7 9-11h-7z',
-    ret: 'M4 8h11a5 5 0 010 10H9 M8 4L4 8l4 4',
     shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M8.5 12l2.5 2.5 4.5-4.5',
     search: 'M11 4a7 7 0 100 14 7 7 0 000-14z M20 20l-4-4',
     trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13',

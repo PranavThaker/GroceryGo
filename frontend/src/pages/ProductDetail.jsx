@@ -13,7 +13,7 @@ import { useToast } from '../context/ToastContext';
 import { useProducts } from '../hooks/useProducts';
 import { imageUrl, showPlaceholder } from '../utils/imageUrl';
 
-const PERKS = [['truck', 'Fast delivery', 'In minutes'], ['ret', 'Easy returns', 'Simple'], ['shield', 'Cash on delivery', 'At your door']];
+const PERKS = [['truck', 'Home delivery', 'To your door'], ['pin', 'Local stock', 'For your city'], ['shield', 'Cash on delivery', 'At your door']];
 
 function Details({ id }) {
     const { isLoggedIn } = useAuth();

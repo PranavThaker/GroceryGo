@@ -15,9 +15,9 @@ import grains from '../assets/grain_image.png';
 
 const WORDS = ['Vegetables', 'Fruits', 'Dairy', 'Bread'];
 const FEATURES = [
-    ['truck', 'Fast Delivery', 'At your door in minutes'],
+    ['truck', 'Home Delivery', 'Brought to your door'],
     ['leaf', 'Fresh Products', 'Picked for quality'],
-    ['ret', 'Easy Returns', 'Simple replacements'],
+    ['pin', 'Local Stock', 'See what your city has'],
     ['shield', 'Cash on Delivery', 'Pay at your door']
 ];
 const AISLES = [
@@ -72,7 +72,7 @@ function Home() {
                     <div className="hero-text">
                         <span className="badge badge-tomato row" style={{ gap: 6 }}><Icon name="sparkle" size={14} />Today's Fresh Dispatch</span>
                         <h1>Fresh <TypedWord /><span style={{ color: 'var(--tomato)' }}>|</span></h1>
-                        <p style={{ maxWidth: 520, fontSize: 17, color: 'var(--pale)' }}>Delivered at your door in minutes! Vegetables, fruit, dairy and freshly baked loaves.</p>
+                        <p style={{ maxWidth: 520, fontSize: 17, color: 'var(--pale)' }}>Delivered to your door. Vegetables, fruit, dairy and freshly baked loaves.</p>
                         <div className="row">
                             <Link to="/products" className="btn btn-sun">Shop Now<Icon name="arrow" size={18} /></Link>
                             <a href="#aisles" className="btn btn-on-dark"><Icon name="grid" size={18} />Explore 7 Aisles</a>
@@ -84,7 +84,7 @@ function Home() {
                             <div className="photo-frame tilt"><img src={fruits} alt="Fresh fruits" style={{ height: 140 }} /></div>
                             <div style={{ border: '1px solid var(--leaf)', background: '#002114', borderRadius: 8, padding: 12 }}>
                                 <span className="mono" style={{ display: 'block', color: 'var(--sun)' }}>7 Categories</span>
-                                <span className="small" style={{ color: 'var(--pale)' }}>Sourced every morning</span>
+                                <span className="small" style={{ color: 'var(--pale)' }}>Stock by city</span>
                             </div>
                         </div>
                     </div>

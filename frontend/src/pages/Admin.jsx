@@ -2,45 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import Icon from '../components/Icon';
+import LowStock from '../components/LowStock';
+import OrderList from '../components/OrderList';
 import ProductEditor from '../components/ProductEditor';
+import Sales from '../components/Sales';
 import Warehouses from '../components/Warehouses';
 import { LOW_STOCK } from '../constants/categories';
 import { useToast } from '../context/ToastContext';
-import { imageUrl, showPlaceholder } from '../utils/imageUrl';
+import { date } from '../utils/sales';
 
-const TABS = [['dashboard', 'Dashboard', 'chart'], ['products', 'Products', 'box'], ['users', 'Users', 'users'], ['orders', 'Orders', 'receipt'], ['warehouses', 'Warehouses', 'truck']];
-const date = value => new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-
-function OrdersTable({ orders, onStatus }) {
-    if (!orders.length) return <p className="muted">No orders yet.</p>;
-    return (
-        <div className="table-scroll">
-            <table>
-                <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Date</th></tr></thead>
-                <tbody>
-                    {orders.map(order => (
-                        <tr key={order._id}>
-                            <td className="mono">#{order._id.slice(-6)}</td>
-                            <td>{order.user?.name || 'Deleted user'}<div className="small muted">{order.phone} · {order.address}</div></td>
-                            <td>{order.items.map((item, index) => <div key={index}>{item.quantity} x {item.name} ({item.pack})</div>)}</td>
-                            <td className="mono">₹{order.total}</td>
-                            <td>
-                                {onStatus ? (
-                                    <select className="input" style={{ width: 130 }} aria-label={`Status of order ${order._id.slice(-6)}`} value={order.status} onChange={e => onStatus(order, e.target.value)}>
-                                        <option>Placed</option>
-                                        <option>Delivered</option>
-                                    </select>
-                                ) : <span className={`badge ${order.status === 'Delivered' ? 'badge-ok' : 'badge-sun'}`}>{order.status}</span>}
-                            </td>
-                            <td>{date(order.createdAt)}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    );
-}
-
+const TABS = [['dashboard', 'Dashboard', 'grid'], ['sales', 'Sales', 'chart'], ['users', 'Users', 'users'], ['orders', 'Orders', 'receipt'], ['warehouses', 'Warehouses', 'truck']];
 // Kept between visits, so coming back does not start from a blank page
 let lastData = null;
 
@@ -74,23 +45,20 @@ function Admin() {
         }
     };
     const setStatus = (order, status) => change(api(`/api/admin/orders/${order._id}`, { method: 'PATCH', body: { status } }), 'Order updated');
-    const remove = product => {
-        if (window.confirm(`Delete ${product.name}?`)) change(api(`/api/products/${product._id}`, { method: 'DELETE' }), 'Product deleted');
-    };
 
     const { products = [], users = [], orders = [], warehouses = [], cities = [] } = data || {};
-    // With warehouses, stock runs low city by city
+    // One row for each pack that is running low. With warehouses, city by city.
+    const productOf = id => products.find(p => p._id === id);
     const low = warehouses.length
         ? warehouses.flatMap(w => w.low.map(row => ({
-            key: `${w._id}-${row.productId}-${row.pack}`, name: row.name, text: `${w.city} · ${row.pack}: ${row.quantity}`,
-            product: products.find(p => p._id === row.productId)
+            key: `${w._id}-${row.productId}-${row.pack}`, name: row.name, pack: row.pack, quantity: row.quantity,
+            city: w.city, category: productOf(row.productId)?.category, product: productOf(row.productId)
         })))
-        : products.filter(p => p.packs.some(pack => pack.stock < LOW_STOCK)).map(p => ({
-            key: p._id, name: p.name, product: p,
-            text: p.packs.filter(pack => pack.stock < LOW_STOCK).map(pack => `${pack.label}: ${pack.stock}`).join(', ')
-        }));
+        : products.flatMap(p => p.packs.filter(pack => pack.stock < LOW_STOCK).map(pack => ({
+            key: `${p._id}-${pack.label}`, name: p.name, pack: pack.label, quantity: pack.stock, city: '', category: p.category, product: p
+        })));
     const stats = [
-        ['Total Revenue', 'chart', `₹${orders.reduce((sum, order) => sum + order.total, 0)}`],
+        ['Total Revenue', 'chart', `₹${orders.reduce((sum, order) => sum + (order.status === 'Cancelled' ? 0 : order.total), 0)}`],
         ['Total Orders', 'receipt', orders.length],
         ['Total Users', 'users', users.length],
         ['Total Products', 'box', products.length]
@@ -102,7 +70,7 @@ function Admin() {
                 {TABS.map(([key, label, symbol]) => (
                     <button type="button" key={key} className={tab === key ? 'on' : ''} aria-current={tab === key} onClick={() => setTab(key)}><Icon name={symbol} size={18} />{label}</button>
                 ))}
-                <Link to="/admin/products"><Icon name="eye" size={18} />Edit products in store view</Link>
+                <Link to="/products"><Icon name="box" size={18} />Products</Link>
             </nav>
 
             <main className="admin-main">
@@ -117,53 +85,15 @@ function Admin() {
                                 <div className="panel tilt" key={label}><span className="round"><Icon name={symbol} /></span><p className="price" style={{ marginTop: 12 }}>{value}</p><p className="small muted">{label}</p></div>
                             ))}
                         </div>
-                        <section className="panel"><h2><Icon name="receipt" size={22} />Recent Orders</h2><OrdersTable orders={orders.slice(0, 5)} /></section>
+                        <section className="panel"><h2><Icon name="receipt" size={22} />Recent Orders</h2><OrderList orders={orders} /></section>
                         <section className="panel">
                             <h2><Icon name="alert" size={22} />Low Stock</h2>
-                            {low.length === 0 && <p className="muted" style={{ marginTop: 8 }}>Everything is well stocked.</p>}
-                            {low.map(item => (
-                                <div className="row between" key={item.key} style={{ padding: '10px 0', borderTop: '1px solid var(--soft)' }}>
-                                    <span>{item.name}</span>
-                                    <span className="row">
-                                        <span className="badge badge-danger">{item.text}</span>
-                                        {item.product && <button type="button" className="btn btn-ghost" onClick={() => setEditing(item.product)}><Icon name="edit" size={16} />Edit</button>}
-                                    </span>
-                                </div>
-                            ))}
+                            <LowStock rows={low} onEdit={setEditing} />
                         </section>
                     </>
                 )}
 
-                {data && tab === 'products' && (
-                    <>
-                        <div className="row between">
-                            <div className="title-row"><h1>Products</h1></div>
-                            <button type="button" className="btn btn-primary" onClick={() => setEditing({})}><Icon name="plus" size={18} />Add product</button>
-                        </div>
-                        <div className="panel table-scroll">
-                            <table>
-                                <thead><tr><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
-                                <tbody>
-                                    {products.map(product => (
-                                        <tr key={product._id}>
-                                            <td><img src={imageUrl(product.images[0])} alt="" width="48" height="48" style={{ objectFit: 'contain' }} onError={showPlaceholder} /></td>
-                                            <td>{product.name}</td>
-                                            <td>{product.category}</td>
-                                            <td className="mono">₹{product.packs[0].price}</td>
-                                            <td>{product.packs.map(p => p.stock).join(' / ')}</td>
-                                            <td>
-                                                <div className="row" style={{ flexWrap: 'nowrap' }}>
-                                                    <button type="button" className="btn btn-ghost" onClick={() => setEditing(product)}><Icon name="edit" size={16} />Edit</button>
-                                                    <button type="button" className="btn btn-danger" onClick={() => remove(product)}><Icon name="trash" size={16} />Delete</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </>
-                )}
+                {data && tab === 'sales' && <Sales orders={orders} products={products} />}
 
                 {data && tab === 'warehouses' && <Warehouses warehouses={warehouses} cities={cities} onChanged={load} />}
 
@@ -191,7 +121,7 @@ function Admin() {
                 {data && tab === 'orders' && (
                     <>
                         <div className="title-row"><h1>Orders</h1></div>
-                        <div className="panel"><OrdersTable orders={orders} onStatus={setStatus} /></div>
+                        <div className="panel"><OrderList orders={orders} onStatus={setStatus} /></div>
                     </>
                 )}
             </main>

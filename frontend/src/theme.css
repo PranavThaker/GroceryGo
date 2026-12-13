@@ -273,3 +273,16 @@ th { font-size: 12px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) {
     .card-track { transition: none; }
 }
+
+/* sales charts: one series, so one colour */
+.chart { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.chart-plot { display: flex; align-items: flex-end; gap: 2px; height: 200px; border-bottom: 1px solid var(--line); }
+.chart-column { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; background: transparent; }
+.chart-column.on { background: var(--soft); }
+.chart-column span { width: 100%; max-width: 24px; background: var(--green); border-radius: 4px 4px 0 0; }
+.chart-bar { height: 10px; margin-top: 4px; background: var(--soft); border-radius: 0 4px 4px 0; }
+.chart-bar span { display: block; height: 100%; background: var(--green); border-radius: 0 4px 4px 0; }
+.chart-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px; }
+.city-off { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.city-off label { min-height: 36px; gap: 8px; font-weight: 600; }
+.city-off p { flex-basis: 100%; }

@@ -12,6 +12,8 @@ const schema = new mongoose.Schema({
         match: [/^\S+@\S+\.\S+$/, 'Enter a valid email address']
     },
     password: { type: String, required: true },
+    // Sessions that began before this are no longer accepted
+    passwordChangedAt: Date,
     phone: { type: String, trim: true },
     // Path of the uploaded profile picture
     photo: String,
@@ -25,6 +27,7 @@ const schema = new mongoose.Schema({
     toJSON: {
         transform: (doc, ret) => {
             delete ret.password
+            delete ret.passwordChangedAt
             return ret
         }
     }

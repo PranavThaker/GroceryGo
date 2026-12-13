@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Skeletons } from '../components/Effects';
 import Icon from '../components/Icon';
 import ProductEditor from '../components/ProductEditor';
 import { CATEGORY_TINTS, LOW_STOCK, PRODUCT_CATEGORIES } from '../constants/categories';
+import { useShopLocation } from '../context/LocationContext';
 import { useToast } from '../context/ToastContext';
 import { useProducts } from '../hooks/useProducts';
 import { imageUrl, showPlaceholder } from '../utils/imageUrl';
@@ -25,7 +26,7 @@ function Card({ product, onEdit, onDelete }) {
             <div className="card-body">
                 <h3 className="card-title">{product.name}</h3>
                 <p className="small muted">
-                    {product.packs.length} pack {product.packs.length === 1 ? 'size' : 'sizes'} · {product.images.length} {product.images.length === 1 ? 'photo' : 'photos'}
+                    Stock: {product.packs.map(pack => `${pack.label}: ${pack.stock}`).join(' · ')}
                 </p>
                 <p className="price">₹{product.packs[0].price}</p>
                 <div className="card-foot row between">
@@ -51,9 +52,15 @@ function Card({ product, onEdit, onDelete }) {
 
 function AdminProducts() {
     const toast = useToast();
-    const { products, loading, error, reload } = useProducts({ all: true });
+    const { warehouses } = useShopLocation();
+    // '' shows the stock of all cities added up
+    const [city, setCity] = useState('');
+    const { products, loading, error, reload } = useProducts({ all: true, warehouse: city });
+    const cityName = warehouses.find(w => w._id === city)?.city;
     const [search, setSearch] = useState('');
-    const [category, setCategory] = useState('All');
+    const [searchParams, setSearchParams] = useSearchParams();
+    const category = searchParams.get('category') || 'All';
+    const setCategory = name => setSearchParams(name === 'All' ? {} : { category: name }, { replace: true });
     const [lowOnly, setLowOnly] = useState(false);
     const [editing, setEditing] = useState(null);
 
@@ -85,12 +92,20 @@ function AdminProducts() {
             <div className="wrap page">
                 <div className="title-row">
                     <h1><Icon name="box" size={26} />Manage Products</h1>
-                    <p className="muted">{products.length} products, {products.filter(isLow).length} low on stock</p>
+                    <p className="muted">{products.length} products{cityName ? ` sold in ${cityName}` : ''}, {products.filter(isLow).length} low on stock</p>
                 </div>
                 <section className="soft-panel row" aria-label="Filters" style={{ alignItems: 'flex-end' }}>
                     <label className="field" style={{ flex: '3 1 280px' }}>Search
                         <input type="search" className="input" placeholder="Search by name..." value={search} onChange={e => setSearch(e.target.value)} />
                     </label>
+                    {warehouses.length > 0 && (
+                        <label className="field" style={{ flex: '1 1 200px' }}>City stock
+                            <select className="input" value={city} onChange={e => setCity(e.target.value)}>
+                                <option value="">All cities (total)</option>
+                                {warehouses.map(w => <option key={w._id} value={w._id}>{w.city}</option>)}
+                            </select>
+                        </label>
+                    )}
                     <label className="field" style={{ flex: '1 1 200px' }}>Category
                         <select className="input" value={category} onChange={e => setCategory(e.target.value)}>
                             {['All', ...PRODUCT_CATEGORIES].map(name => <option key={name}>{name}</option>)}

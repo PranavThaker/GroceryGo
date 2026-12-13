@@ -41,7 +41,7 @@ exports.updateProduct = async (req, res) => {
     const product = found(await Product.findByIdAndUpdate(
         req.params.id,
         productFields(req.body),
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
     ))
     res.json({ message: 'Product updated successfully', product })
 }

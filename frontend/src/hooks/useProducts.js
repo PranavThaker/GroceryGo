@@ -4,10 +4,11 @@ import { useShopLocation } from '../context/LocationContext';
 
 const cache = new Map();
 
-// The products of the chosen city. With all: true, every product with its total stock (for the admin).
-export function useProducts({ all = false } = {}) {
+// The products of the chosen city. For the admin, with all: true: every product with its total stock,
+// or those of one warehouse with its stock.
+export function useProducts({ all = false, warehouse = '' } = {}) {
     const { ready, warehouseId } = useShopLocation();
-    const key = all ? 'all' : warehouseId;
+    const key = all ? warehouse || 'all' : warehouseId;
     const waiting = !all && !ready;
     const [state, setState] = useState({ key: null, products: [] });
     const [error, setError] = useState('');

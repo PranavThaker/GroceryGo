@@ -25,7 +25,7 @@ exports.getMyRating = async (req, res) => {
     const product = await findProduct(req.params.id)
     const user = req.session.user?._id
     const [ordered, mine] = user ? await Promise.all([
-        Order.exists({ user, 'items.product': product._id }),
+        Order.exists({ user, 'items.product': product._id, status: { $ne: 'Cancelled' } }),
         Review.findOne({ user, product: product._id })
     ]) : []
 
@@ -36,7 +36,7 @@ exports.getMyRating = async (req, res) => {
 exports.saveReview = async (req, res) => {
     const { rating } = req.body
     const product = await findProduct(req.params.id)
-    if (!(await Order.exists({ user: req.user._id, 'items.product': product._id }))) {
+    if (!(await Order.exists({ user: req.user._id, 'items.product': product._id, status: { $ne: 'Cancelled' } }))) {
         throw new HttpError(403, 'You can rate a product after you have ordered it')
     }
 

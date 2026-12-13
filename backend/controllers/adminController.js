@@ -15,8 +15,14 @@ exports.getAllOrders = async (req, res) => {
 }
 
 exports.updateOrder = async (req, res) => {
-    const order = await Order.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true, runValidators: true })
-    if (!order) throw new HttpError(404, 'Order not found')
+    // Cancelling is the customer's action, and a cancelled order stays cancelled: its stock has been returned
+    const { status } = req.body
+    if (status === 'Cancelled') throw new HttpError(400, 'Only the customer can cancel an order')
+    const order = await Order.findOneAndUpdate({ _id: req.params.id, status: { $ne: 'Cancelled' } }, { status }, { returnDocument: 'after', runValidators: true })
+    if (!order) {
+        if (await Order.exists({ _id: req.params.id })) throw new HttpError(409, 'This order was cancelled')
+        throw new HttpError(404, 'Order not found')
+    }
     res.json({ message: 'Order updated', order })
 }
 

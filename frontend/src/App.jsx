@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AdminRoute from './components/AdminRoute';
 import AuthLayout from './components/AuthLayout';
 import { useSiteEffects } from './components/Effects';
@@ -20,7 +20,7 @@ import Profile from './pages/Profile';
 import Signup from './pages/Signup';
 
 function App() {
-  const { ready } = useAuth();
+  const { ready, isAdmin } = useAuth();
   const { pathname } = useLocation();
   useSiteEffects();
 
@@ -30,9 +30,9 @@ function App() {
   // Wait for the session check, so protected pages do not redirect too early
   if (!ready) return <div className="spinner" role="status" aria-label="Loading" />;
 
-  // Login and Sign Up fill the screen; the admin pages have no footer
+  // Login and Sign Up fill the screen; the admin pages have no footer. For an admin, Products is one of them.
   const bare = pathname === '/login' || pathname === '/signup';
-  const admin = pathname.startsWith('/admin');
+  const admin = pathname.startsWith('/admin') || (isAdmin && pathname === '/products');
 
   return (
     <>
@@ -43,7 +43,7 @@ function App() {
       <div className="page-view" key={bare ? 'auth' : pathname}>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/products" element={<Products />} />
+        <Route path="/products" element={isAdmin ? <AdminProducts /> : <Products />} />
         <Route path="/products/:id" element={<ProductDetail />} />
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<Login />} />
@@ -53,7 +53,7 @@ function App() {
         <Route path="/share/:token" element={<Shared />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
-        <Route path="/admin/products" element={<AdminRoute><AdminProducts /></AdminRoute>} />
+        <Route path="/admin/products" element={<AdminRoute><Navigate to="/products" replace /></AdminRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       </div>
